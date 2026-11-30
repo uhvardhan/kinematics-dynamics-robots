@@ -418,7 +418,9 @@ tbody tr:hover td { background: rgba(21, 29, 43, .022); }
 .schedule { min-width: 60rem; }
 
 .schedule .t-week    { width: 3.5rem; }
-.schedule .t-date    { width: 8.25rem; }
+.schedule .t-date    { width: 12rem; }
+/* Each date stays on one line, even a span across two years. */
+.schedule td.t-date li, .schedule td.t-date { white-space: nowrap; }
 .schedule .t-session { width: 4.75rem; }
 .schedule .t-unit    { width: 6.5rem; }
 .schedule .t-notes   { width: 7.5rem; }
