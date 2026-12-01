@@ -8,8 +8,7 @@ wide: true
 
 {%- comment -%}
   One row per session, grouped by week: the Week cell spans that week's sessions.
-  Rows come from _data/schedule.yml; the key under the table from
-  _data/schedule_key.yml.
+  Rows come from _data/schedule.yml. There is no key under the table.
 
   Date shows the week's dates, spanning its rows, until a session in that week
   has a date of its own. From then on each row of that week shows its own date.
@@ -41,12 +40,8 @@ wide: true
     <tr>
       <th class="t-week">Week</th>
       <th class="t-date">Date</th>
-      <th class="t-session">Session</th>
-      <th class="t-unit">Unit</th>
       <th class="t-topic">Topic</th>
       <th class="t-notes">Lecture Notes</th>
-      <th class="t-reading">Reading</th>
-      <th class="t-res">Additional Resources</th>
     </tr>
   </thead>
   <tbody>
@@ -82,53 +77,23 @@ wide: true
       <td class="t-date is-empty">{{ dash }}</td>
         {%- endif -%}
       {%- endif %}
-      <td class="t-session t-mono">{{ s.id | default: "—" }}</td>
-      {%- if s.unit and s.unit != "" %}
-      {%- assign unit_start = s.unit | slice: 0 %}
-      <td class="t-unit{% unless unit_start == "I" or unit_start == "V" %} t-unit--word{% endunless %}">{{ s.unit }}</td>
-      {%- else %}
-      <td class="t-unit is-empty">{{ dash }}</td>
-      {%- endif %}
       <td class="t-topic">{{ s.topic }}</td>
       {%- if s.notes and s.notes.size > 0 %}
       <td class="t-notes" data-label="Lecture Notes"><ul class="bare">{% for f in s.notes %}<li><a href="{{ f.url | relative_url }}">{{ f.name }}</a></li>{% endfor %}</ul></td>
       {%- else %}
       <td class="t-notes is-empty">{{ dash }}</td>
       {%- endif -%}
-      {%- if s.reading and s.reading.size > 0 %}
-      <td class="t-reading" data-label="Reading"><ul class="bare">{% for r in s.reading %}<li>{{ r }}</li>{% endfor %}</ul></td>
-      {%- else %}
-      <td class="t-reading is-empty">{{ dash }}</td>
-      {%- endif -%}
-      {%- if s.resources and s.resources.size > 0 %}
-      <td class="t-res" data-label="Additional Resources"><ul class="bare">{% for f in s.resources %}<li><a href="{{ f.url | relative_url }}">{{ f.name }}</a></li>{% endfor %}</ul></td>
-      {%- else %}
-      <td class="t-res is-empty">{{ dash }}</td>
-      {%- endif %}
     </tr>
     {%- endfor -%}
     {%- else %}
     <tr class="is-week-start is-week-end">
       {{ week_cells }}
-      <td class="t-session is-empty">{{ dash }}</td>
-      <td class="t-unit is-empty">{{ dash }}</td>
       <td class="t-topic is-empty">{{ dash }}</td>
       <td class="t-notes is-empty">{{ dash }}</td>
-      <td class="t-reading is-empty">{{ dash }}</td>
-      <td class="t-res is-empty">{{ dash }}</td>
     </tr>
     {%- endif -%}
   {%- endfor %}
   </tbody>
 </table>
-</div>
-
-<div id="key" class="schedule-key" markdown="0">
-  <h2 class="section__title">Key</h2>
-  <dl class="specs key">
-    {%- for k in site.data.schedule_key.labels %}
-    <div class="specs__row"><dt>{{ k.label }}</dt><dd>{{ k.text | markdownify | remove: "<p>" | remove: "</p>" | strip }}</dd></div>
-    {%- endfor %}
-  </dl>
 </div>
 {% endif %}
