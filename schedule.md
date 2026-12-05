@@ -77,7 +77,11 @@ wide: true
       <td class="t-date is-empty">{{ dash }}</td>
         {%- endif -%}
       {%- endif %}
+      {%- if s.topic and s.topic != "" %}
       <td class="t-topic">{{ s.topic }}</td>
+      {%- else %}
+      <td class="t-topic is-empty">{{ dash }}</td>
+      {%- endif %}
       {%- if s.notes and s.notes.size > 0 %}
       <td class="t-notes" data-label="Lecture Notes"><ul class="bare">{% for f in s.notes %}<li><a href="{{ f.url | relative_url }}">{{ f.name }}</a></li>{% endfor %}</ul></td>
       {%- else %}
