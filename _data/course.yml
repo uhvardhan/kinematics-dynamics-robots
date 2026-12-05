@@ -11,15 +11,18 @@ academic_year: "2026–27"
 # Hours per week. The home page lists only the non-zero ones, so the same
 # layout works for a theory course (lecture, tutorial) and a lab (practical).
 teaching_scheme:
-  lecture: 3
+  lecture: 4   # four one-hour classes a week in the timetable (w.e.f. 7 Dec 2026)
   tutorial: 0
   practical: 0
   credits: 3
 
 # One line per section or batch, printed as written.
 timings:
-  - "To be announced"   # PLACEHOLDER
-venue: "To be announced"   # PLACEHOLDER
+  - "Tuesday: 3:40 PM - 4:40 PM"
+  - "Thursday: 11:00 AM - 12:00 PM"
+  - "Friday: 12:00 PM - 1:00 PM"
+  - "Saturday: 11:00 AM - 12:00 PM"
+venue: "E-340"
 
 # Each component is a row in the Assessment table; the total is added up for you.
 # Labels are the expansions printed in the R25 syllabus legend.
