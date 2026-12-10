@@ -7,6 +7,8 @@
           {%- if page.url == "/" -%}{%- assign is_active = true -%}{%- endif -%}
         {%- else -%}
           {%- if page.url contains item.url -%}{%- assign is_active = true -%}{%- endif -%}
+          {%- comment -%}Lecture notes open from the Schedule, so they keep that tab lit.{%- endcomment -%}
+          {%- if page.layout == "notes" and item.url == "/schedule/" -%}{%- assign is_active = true -%}{%- endif -%}
         {%- endif -%}
         <li class="nav__item">
           <a class="nav__link{% if is_active %} is-active{% endif %}"
