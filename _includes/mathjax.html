@@ -1,0 +1,13 @@
+{%- comment -%}
+  MathJax 3 for the lecture notes. Loaded only on pages with mathjax: true.
+  Inline math is \( ... \) and display math is \[ ... \]; the notes pages
+  write their own equation numbers with \tag.
+{%- endcomment -%}
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']], processEscapes: false },
+    options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] },
+    chtml: { scale: 1.0 }
+  };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>

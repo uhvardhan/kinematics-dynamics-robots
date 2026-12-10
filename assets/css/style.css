@@ -605,3 +605,69 @@ tbody tr:hover td { background: rgba(21, 29, 43, .022); }
   .specs__row { grid-template-columns: 1fr; gap: .15rem; }
   .footer__inner { grid-template-columns: 1fr; gap: 1.5rem; }
 }
+
+/* ── Lecture notes ────────────────────────────────────────────────────────── */
+/* Pages under /notes/, made from the LaTeX notes by build_notes.py. */
+
+.notes__body { font-size: 1rem; }
+.notes__body p, .notes__body li { color: var(--ink); }
+.notes__body h2 { font-weight: 600; font-size: 1.4rem; margin-top: 2.8rem;
+  padding-bottom: .4rem; border-bottom: 1px solid var(--rule); }
+.notes__body h3 { font-size: 1.12rem; margin-top: 2rem; }
+.notes__body h4 { font-size: 1rem; margin: 1.6rem 0 .5rem; }
+.nb-secnum { font-family: var(--font-mono); font-size: .85em; color: var(--kin); margin-right: .35rem; }
+.notes__body [id] { scroll-margin-top: 1rem; }
+
+.nb-toc { background: var(--surface); border-radius: 4px; padding: 1rem 1.3rem; margin: 0 0 2rem; }
+.nb-toc__title { font-family: var(--font-mono); font-size: .7rem; letter-spacing: .13em;
+  text-transform: uppercase; color: var(--ink-3); margin: 0 0 .5rem !important; }
+.prose .nb-toc ul { list-style: none; margin: 0; padding: 0; }
+.prose .nb-toc li { margin: .15rem 0; }
+.prose .nb-toc li.nb-toc__sub { padding-left: 1.4rem; font-size: .93rem; }
+
+.nb-math { overflow-x: auto; overflow-y: hidden; margin: .4rem 0 1.1rem; }
+
+.nb-float { margin: 1.6rem 0; text-align: center; }
+.nb-float .table-scroll { margin-bottom: .6rem; text-align: left; }
+.nb-cap { font-size: .9rem; color: var(--ink-2); text-align: left; margin-top: .6rem;
+  max-width: 46rem; margin-inline: auto; }
+.nb-float--table .nb-cap { margin: 0 0 .6rem; max-width: none; }
+.nb-cap__num { font-weight: 600; color: var(--ink); }
+.nb-fig { max-width: 100%; height: auto; }
+
+.nb-row { display: flex; gap: 1.5rem; align-items: center; margin: 1rem 0; text-align: left; }
+.nb-col { min-width: 0; }
+.nb-col .nb-float { margin: 0; }
+@media (max-width: 720px) { .nb-row { flex-direction: column; align-items: stretch; } }
+
+/* Tables in the notes read as text, so the headers are not the small caps of the schedule. */
+.nb-tab { font-size: .93rem; }
+.nb-tab th { font-family: var(--font-body); font-size: .88rem; font-weight: 600; letter-spacing: 0;
+  text-transform: none; color: var(--ink); white-space: normal; padding: .45rem .8rem .45rem 0; }
+.nb-tab td { padding: .45rem .8rem .45rem 0; vertical-align: top; }
+
+.nb-box { border: 1px solid var(--rule); border-left: 3px solid var(--kin); background: #fff;
+  border-radius: 3px; padding: .9rem 1.2rem .3rem; margin: 1.5rem 0; }
+.nb-box__title { font-weight: 600; margin-bottom: .5rem !important; }
+
+/* Numbered lists print the label of the LaTeX list, such as P1.3 or [2]. */
+.prose ol.nb-list { list-style: none; padding-left: 0; }
+.prose ol.nb-list > li { position: relative; padding-left: 4.2rem; }
+.prose ol.nb-list > li::before { content: attr(data-label); position: absolute; left: 0;
+  font-family: var(--font-mono); font-size: .85em; color: var(--ink-3); top: .12em; }
+
+/* The list of notes on /notes/. */
+.notes-index { list-style: none; margin: 0; padding: 0; }
+.notes-index__item { display: grid; grid-template-columns: 3.5rem 1fr auto; gap: 1rem;
+  align-items: baseline; padding: .8rem 0; border-bottom: 1px solid var(--rule-soft); }
+.notes-index__hour { font-family: var(--font-mono); font-size: .8rem; color: var(--ink-3); }
+.notes-index__title { font-weight: 500; }
+.notes-index__date { font-size: .85rem; color: var(--ink-3); }
+@media (max-width: 640px) {
+  .notes-index__item { grid-template-columns: 3rem 1fr; }
+  .notes-index__date { grid-column: 2; }
+}
+.nb-nowrap { white-space: nowrap; }
+.nb-col .nb-float--col { margin: 0; text-align: center; }
+.nb-col .nb-float--col .nb-cap { margin-top: .4rem; }
+.notes__body pre { margin: 0 0 1.2rem; border-radius: 3px; }

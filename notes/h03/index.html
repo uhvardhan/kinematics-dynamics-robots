@@ -1,0 +1,182 @@
+---
+layout: notes
+title: "Lecture 3: A Frame at the Origin and Its Rotation Matrix"
+hour: 3
+date_text: "Friday, December 11, 2026"
+permalink: /notes/h03/
+mathjax: true
+---
+{% raw %}
+<nav class="nb-toc" aria-label="Contents"><p class="nb-toc__title">Contents</p><ul><li><a href="#how-does-the-gripper-point">How does the gripper point?</a></li><li><a href="#sec-frame">3 A frame at the origin and its rotation matrix</a></li><li class="nb-toc__sub"><a href="#sec-whatframe">3.1 What a frame is</a></li><li class="nb-toc__sub"><a href="#sec-noa">3.2 A frame at the origin: the matrix of its axes</a></li><li class="nb-toc__sub"><a href="#sec-dcm">3.3 Direction cosines</a></li><li class="nb-toc__sub"><a href="#sec-props">3.4 Properties of a rotation matrix</a></li><li class="nb-toc__sub"><a href="#sec-change">3.5 Coordinate change and the inverse</a></li><li class="nb-toc__sub"><a href="#sec-twoaxes">3.6 Building a frame from two axes</a></li><li class="nb-toc__sub"><a href="#sec-meanings">3.7 Three meanings of a rotation matrix</a></li><li class="nb-toc__sub"><a href="#sec-python3">3.8 A Python test for a rotation matrix</a></li><li><a href="#next-lecture">Next lecture</a></li><li><a href="#key-points-of-section-3">Key points of Section 3</a></li><li><a href="#common-errors">Common errors</a></li><li><a href="#practice-questions">Practice questions</a></li><li><a href="#reading-guide-and-references">Reading guide and references</a></li></ul></nav>
+<h2 id="how-does-the-gripper-point">How does the gripper point?</h2>
+<p>Figure <a href="#fig-task">1</a> shows the pick-and-place task of Lecture 2. The controller of our myCobot 280 knows the position \(p\) of the part. It also knows the approach vector \(\mathbf{a}\), the direction from the gripper to the part, which Lecture 2 called \(\mathbf{u}\). But the gripper can still rotate about \(\mathbf{a}\). The vector \(\mathbf{o}\) from one finger to the other removes this freedom.</p>
+<p>This lecture fixes a frame \(\{G\}\) to the gripper and writes its orientation as a \(3 \times 3\) matrix, the rotation matrix. The matrix uses only the directions of the axes, so the two frames of this lecture share one origin. Lecture 4 moves the origin, and Lecture 5 joins the rotation and the translation in one \(4 \times 4\) matrix.</p>
+<figure class="nb-float" id="fig-task"><div class="nb-row"><div class="nb-col" style="flex: 0.45 1 0"><img class="nb-fig" src="fig-1.png" alt="Drawing 1" width="339"></div><div class="nb-col" style="flex: 0.53 1 0"><div class="table-scroll"><table class="nb-tab"><thead><tr><th>Quantity</th><th>Numbers in \(\{A\}\)</th></tr></thead><tbody><tr><td>\(p\), the center of the part</td><td>\((185, 0, 15)\) mm</td></tr><tr><td>\(\mathbf{a}\), the approach vector</td><td>\((0, 0, -1)\)</td></tr><tr><td>\(\mathbf{o}\), from one finger to the other</td><td>\((1, 0, 0)\)</td></tr><tr><td>\({}^{A}R_{G}\), the orientation of \(\{G\}\)</td><td>Example E3.2</td></tr></tbody></table></div></div></div><figcaption class="nb-cap"><span class="nb-cap__num">Figure 1.</span> The task of Lecture 2, with the base frame \(\{A\}\) and the gripper frame \(\{G\}\). The axis \(y_A\) points into the page.</figcaption></figure>
+<h2 id="sec-frame"><span class="nb-secnum">3</span> A frame at the origin and its rotation matrix</h2>
+<p>This section reviews unit vectors, direction cosines, and vector products from Lecture 2. The rotation matrix and its properties are new. After this section, you can build and test a rotation matrix, change the coordinates of a point, and find the third axis of a frame. N-IA <a href="#ref-niku">[1]</a>, the Indian adaptation of Niku, covers them in Section 2.4.</p>
+<h3 id="sec-whatframe"><span class="nb-secnum">3.1</span> What a frame is</h3>
+<p>A frame is an origin and three axes, its \(x\)-, \(y\)-, and \(z\)-axes. Each axis is a unit vector, and the axes are perpendicular to each other. The frame is also right-handed: \(z = x \times y\), as the right-hand rule of Lecture 2 gives. Two other products follow: \(x = y \times z\) and \(y = z \times x\).</p>
+<h3 id="sec-noa"><span class="nb-secnum">3.2</span> A frame at the origin: the matrix of its axes</h3>
+<p>Let frame \(\{B\}\) share its origin with frame \(\{A\}\), but point in another direction (Figure <a href="#fig-noa">2</a>). Write each unit axis of \(\{B\}\) as a column of three numbers in \(\{A\}\). N-IA names these columns \(\mathbf{n}\), \(\mathbf{o}\), and \(\mathbf{a}\):</p>
+<div class="nb-math" id="eq-cols">\[\mathbf{n} = [n_x,\ n_y,\ n_z]^{\mathsf{T}}, \qquad \mathbf{o} = [o_x,\ o_y,\ o_z]^{\mathsf{T}}, \qquad \mathbf{a} = [a_x,\ a_y,\ a_z]^{\mathsf{T}}. \tag{1}\]</div>
+<p>Here \(\mathbf{n}\) is the \(x\)-axis of \(\{B\}\), \(\mathbf{o}\) is its \(y\)-axis, and \(\mathbf{a}\) is its \(z\)-axis. Put the three columns side by side, and you get the rotation matrix of \(\{B\}\) relative to \(\{A\}\):</p>
+<div class="nb-math" id="eq-noa">\[{}^{A}R_{B} = \begin{bmatrix} \mathbf{n} &amp; \mathbf{o} &amp; \mathbf{a} \end{bmatrix}
+= \begin{bmatrix} n_x &amp; o_x &amp; a_x \\ n_y &amp; o_y &amp; a_y \\ n_z &amp; o_z &amp; a_z \end{bmatrix}. \tag{2}\]</div>
+<p>The left superscript names the reference frame, and the right subscript names the frame that the matrix describes. N-IA calls it the orientation matrix. On the gripper of Figure <a href="#fig-task">1</a>, the approach vector \(\mathbf{a}\) points to the part. The orientation vector \(\mathbf{o}\) points from one finger to the other. The normal vector is \(\mathbf{n} = \mathbf{o} \times \mathbf{a}\).</p>
+<div class="nb-float"><div class="nb-row"><div class="nb-col" style="flex: 0.46 1 0"><img class="nb-fig" src="fig-2.png" alt="Drawing 2" width="234"></div><div class="nb-col" style="flex: 0.50 1 0"><img class="nb-fig" src="fig-3.png" alt="Drawing 3" width="266"></div></div>
+<div class="nb-row"><div class="nb-col" style="flex: 0.46 1 0"><figure class="nb-float" id="fig-noa"><figcaption class="nb-cap"><span class="nb-cap__num">Figure 2.</span> Frame \(\{B\}\) at the origin \(O\) of frame \(\{A\}\). The dashed arrows are the axes of \(\{A\}\), and the solid arrows are the axes \(\mathbf{n}\), \(\mathbf{o}\), and \(\mathbf{a}\) of \(\{B\}\). Equation <a href="#eq-rfig">(3)</a> gives their numbers.</figcaption></figure></div><div class="nb-col" style="flex: 0.50 1 0"><figure class="nb-float" id="fig-rotz"><figcaption class="nb-cap"><span class="nb-cap__num">Figure 3.</span> Frame \(\{B\}\) is frame \(\{A\}\) after a rotation by \(\theta = 30^\circ\) about \(z_A\), which points out of the page. The thick arrows are the axes of \(\{B\}\). The point \(p\) of Example E3.1 lies 2 units along \(x_B\).</figcaption></figure></div></div></div>
+<p>For the frame of Figure <a href="#fig-noa">2</a>, Equation <a href="#eq-noa">(2)</a> gives</p>
+<div class="nb-math" id="eq-rfig">\[{}^{A}R_{B} = \begin{bmatrix} 0.750 &amp; 0.650 &amp; -0.125 \\ -0.433 &amp; 0.625 &amp; 0.650 \\ 0.500 &amp; -0.433 &amp; 0.750 \end{bmatrix}. \tag{3}\]</div>
+<p>Read the matrix by columns. The first column says that \(x_B\) points 0.750 along \(x_A\), \(-0.433\) along \(y_A\), and 0.500 along \(z_A\).</p>
+<p>For an axis map, let frame \(\{B\}\) have \(x_B = y_A\), \(y_B = z_A\), and \(z_B = x_A\). Then \(\mathbf{n} = (0, 1, 0)\), \(\mathbf{o} = (0, 0, 1)\), and \(\mathbf{a} = (1, 0, 0)\), so \({}^{A}R_{B} = \left[\begin{smallmatrix} 0 &amp; 0 &amp; 1 \\ 1 &amp; 0 &amp; 0 \\ 0 &amp; 1 &amp; 0 \end{smallmatrix}\right]\). Practice question P2.10 of Lecture 2 found the determinant of this matrix, \(+1\). Section <a href="#sec-props">3.4</a> shows that every rotation matrix has this determinant.</p>
+<h3 id="sec-dcm"><span class="nb-secnum">3.3</span> Direction cosines</h3>
+<p>Lecture 2 showed that a component of a unit vector is a direction cosine. For example, \(n_x = \mathbf{n}\cdot x_A\) is the cosine of the angle between \(x_B\) and \(x_A\). The same holds for all nine entries of \({}^{A}R_{B}\). Entry \(r_{ij}\), in row \(i\) and column \(j\), is the dot product of axis \(i\) of \(\{A\}\) and axis \(j\) of \(\{B\}\):</p>
+<div class="nb-math" id="eq-dcm">\[{}^{A}R_{B} = \begin{bmatrix}
+x_A\cdot x_B &amp; x_A\cdot y_B &amp; x_A\cdot z_B \\
+y_A\cdot x_B &amp; y_A\cdot y_B &amp; y_A\cdot z_B \\
+z_A\cdot x_B &amp; z_A\cdot y_B &amp; z_A\cdot z_B
+\end{bmatrix}. \tag{4}\]</div>
+<p>Each entry is the cosine of the angle between two unit axes, so it lies between \(-1\) and \(+1\). N-IA and Corke call \({}^{A}R_{B}\) the direction cosine matrix.</p>
+<h4 id="a-rotation-about-the-axis">A rotation about the \(z\)-axis</h4>
+<p>Let \(\{B\}\) be frame \(\{A\}\) after a rotation by the angle \(\theta\) about \(z_A\) (Figure <a href="#fig-rotz">3</a>). The axis \(z_B\) stays on \(z_A\), and \(x_B\) and \(y_B\) rotate in the \(x\)-\(y\) plane. Read the angles between the axes from the figure:</p>
+<ul>
+<li>The angle between \(x_A\) and \(x_B\) is \(\theta\), so \(x_A\cdot x_B = \cos\theta\). In the same way, \(y_A\cdot y_B = \cos\theta\).</li>
+<li>The angle between \(x_A\) and \(y_B\) is \(90^\circ + \theta\), so \(x_A\cdot y_B = \cos(90^\circ + \theta) = -\sin\theta\).</li>
+<li>The angle between \(y_A\) and \(x_B\) is \(90^\circ - \theta\), so \(y_A\cdot x_B = \cos(90^\circ - \theta) = \sin\theta\).</li>
+</ul>
+<p>The axis \(z_B = z_A\) is perpendicular to \(x_A\) and \(y_A\), so Equation <a href="#eq-dcm">(4)</a> gives the matrix \(\mathrm{Rot}(z, \theta)\) of N-IA:</p>
+<div class="nb-math" id="eq-rotz">\[\mathrm{Rot}(z, \theta) = \begin{bmatrix} \cos\theta &amp; -\sin\theta &amp; 0 \\ \sin\theta &amp; \cos\theta &amp; 0 \\ 0 &amp; 0 &amp; 1 \end{bmatrix}. \tag{5}\]</div>
+<p>A positive \(\theta\) rotates \(x\) toward \(y\), by the right-hand rule about \(z\). Lecture 6 derives the rotations about \(x\) and \(y\).</p>
+<h3 id="sec-props"><span class="nb-secnum">3.4</span> Properties of a rotation matrix</h3>
+<p>The three properties of a frame in Section <a href="#sec-whatframe">3.1</a> give the rotation matrix three properties.</p>
+<h4 id="property-1-the-transpose-is-the-inverse">Property 1: the transpose is the inverse</h4>
+<p>The columns are unit vectors, so \(\mathbf{n}\cdot\mathbf{n} = \mathbf{o}\cdot\mathbf{o} = \mathbf{a}\cdot\mathbf{a} = 1\). They are also perpendicular, so \(\mathbf{n}\cdot\mathbf{o} = \mathbf{n}\cdot\mathbf{a} = \mathbf{o}\cdot\mathbf{a} = 0\). Row \(i\) of \(R^{\mathsf{T}}\) is column \(i\) of \(R\), so each entry of \(R^{\mathsf{T}} R\) is a dot product of two columns:</p>
+<div class="nb-math" id="eq-rtr">\[R^{\mathsf{T}} R = \begin{bmatrix}
+\mathbf{n}\cdot\mathbf{n} &amp; \mathbf{n}\cdot\mathbf{o} &amp; \mathbf{n}\cdot\mathbf{a} \\
+\mathbf{o}\cdot\mathbf{n} &amp; \mathbf{o}\cdot\mathbf{o} &amp; \mathbf{o}\cdot\mathbf{a} \\
+\mathbf{a}\cdot\mathbf{n} &amp; \mathbf{a}\cdot\mathbf{o} &amp; \mathbf{a}\cdot\mathbf{a}
+\end{bmatrix} = I. \tag{6}\]</div>
+<p>Here \(I\) is the \(3 \times 3\) identity matrix, so \(R^{-1} = R^{\mathsf{T}}\). To invert a rotation matrix, take its transpose, with no row reduction. A square matrix with this property is an orthogonal matrix. Its rows are also perpendicular unit vectors, because \(R R^{\mathsf{T}} = I\) also holds.</p>
+<h4 id="property-2-the-determinant-is">Property 2: the determinant is \(+1\)</h4>
+<p>The expansion of Lecture 2 along the first row shows that the determinant of \([\mathbf{n}\ \mathbf{o}\ \mathbf{a}]\) is the triple product \(\mathbf{n}\cdot(\mathbf{o}\times\mathbf{a})\). Frame \(\{B\}\) is right-handed, so \(\mathbf{o}\times\mathbf{a} = \mathbf{n}\), and \(\det R = \mathbf{n}\cdot\mathbf{n} = +1\). A left-handed frame, with the axes \(x\), \(y\), and \(-z\), is a mirror image. Its third column is \(-\mathbf{a}\), so its determinant is \(-1\). No rotation gives a mirror image, so a matrix with \(\det = -1\) is a reflection, not a rotation.</p>
+<h4 id="property-3-three-independent-values">Property 3: three independent values</h4>
+<p>A rotation matrix has nine entries. The unit columns give three equations, and the perpendicular columns give three more. So six equations tie the nine entries together, and only three values are independent. Lecture 1 also counted three DOF for the orientation of a rigid body.</p>
+<h4 id="the-set">The set \(SO(3)\)</h4>
+<p>The set of all \(3 \times 3\) matrices with \(R^{\mathsf{T}} R = I\) and \(\det R = +1\) has the name \(SO(3)\), the special orthogonal group. Special means \(\det R = +1\), and orthogonal means \(R^{\mathsf{T}} R = I\). Group means that products and inverses of rotation matrices are also rotation matrices. To test a matrix, test both conditions.</p>
+<h3 id="sec-change"><span class="nb-secnum">3.5</span> Coordinate change and the inverse</h3>
+<p>Let a point \(p\) have the coordinates \({}^{B}\mathbf{p} = (u, v, w)\) in frame \(\{B\}\). The two frames share their origin. So the position vector of \(p\) is \(u\) times the \(x\)-axis of \(\{B\}\), plus \(v\) times its \(y\)-axis, plus \(w\) times its \(z\)-axis. In \(\{A\}\), these three axes are \(\mathbf{n}\), \(\mathbf{o}\), and \(\mathbf{a}\):</p>
+<div class="nb-math" id="eq-change">\[{}^{A}\mathbf{p} = u\,\mathbf{n} + v\,\mathbf{o} + w\,\mathbf{a}
+= \begin{bmatrix} \mathbf{n} &amp; \mathbf{o} &amp; \mathbf{a} \end{bmatrix} [u,\ v,\ w]^{\mathsf{T}}
+= {}^{A}R_{B}\,{}^{B}\mathbf{p}. \tag{7}\]</div>
+<p>This is the coordinate change from \(\{B\}\) to \(\{A\}\). The point does not move, and only its numbers change. As a memory aid, the inner frame names cancel: the \(B\) of \({}^{A}R_{B}\) meets the \(B\) of \({}^{B}\mathbf{p}\), and \({}^{A}\mathbf{p}\) remains.</p>
+<p>To go back, multiply both sides of Equation <a href="#eq-change">(7)</a> by \(({}^{A}R_{B})^{\mathsf{T}}\), and use \(R^{-1} = R^{\mathsf{T}}\):</p>
+<div class="nb-math" id="eq-back">\[{}^{B}\mathbf{p} = ({}^{A}R_{B})^{\mathsf{T}}\,{}^{A}\mathbf{p} = {}^{B}R_{A}\,{}^{A}\mathbf{p}. \tag{8}\]</div>
+<p>So \({}^{B}R_{A} = ({}^{A}R_{B})^{\mathsf{T}}\), and its columns are the axes of \(\{A\}\) written in \(\{B\}\). So the rows of \({}^{A}R_{B}\) are the axes of \(\{A\}\) written in \(\{B\}\), not the axes of \(\{B\}\). A rotation also keeps the length of a vector, because \(\lVert R\,\mathbf{p} \rVert^2 = \mathbf{p}^{\mathsf{T}} R^{\mathsf{T}} R\,\mathbf{p} = \mathbf{p}^{\mathsf{T}}\mathbf{p} = \lVert \mathbf{p} \rVert^2\).</p>
+<h4 id="worked-example-e3-1-a-rotation-of-about">Worked example E3.1: a rotation of \(30^\circ\) about \(z\)</h4>
+<p>Frame \(\{B\}\) is frame \(\{A\}\) after a rotation by \(30^\circ\) about \(z_A\) (Figure <a href="#fig-rotz">3</a>). A point has \({}^{B}\mathbf{p} = (2, 0, 1)\). Find \({}^{A}\mathbf{p}\), and test the answer. The solution has four steps:</p>
+<ol class="nb-list">
+<li data-label="1.">Rotation matrix: Equation <a href="#eq-rotz">(5)</a> with \(\cos 30^\circ = 0.866\) and \(\sin 30^\circ = 0.500\) gives \({}^{A}R_{B} = \left[\begin{smallmatrix} 0.866 &amp; -0.500 &amp; 0 \\ 0.500 &amp; 0.866 &amp; 0 \\ 0 &amp; 0 &amp; 1 \end{smallmatrix}\right]\).</li>
+<li data-label="2.">Coordinate change: \({}^{A}\mathbf{p} = {}^{A}R_{B}\,{}^{B}\mathbf{p} = (0.866 \times 2,\ 0.500 \times 2,\ 1) = (1.732, 1.000, 1)\).</li>
+<li data-label="3.">Length test: \(\lVert {}^{B}\mathbf{p} \rVert = \sqrt{4 + 0 + 1} = 2.236\), and \(\lVert {}^{A}\mathbf{p} \rVert = \sqrt{3.000 + 1.000 + 1} = 2.236\).</li>
+<li data-label="4.">Return test: \(({}^{A}R_{B})^{\mathsf{T}}\,{}^{A}\mathbf{p} = (0.866 \times 1.732 + 0.500 \times 1.000,\ -0.500 \times 1.732 + 0.866 \times 1.000,\ 1) = (2, 0, 1)\).</li>
+</ol>
+<h3 id="sec-twoaxes"><span class="nb-secnum">3.6</span> Building a frame from two axes</h3>
+<p>A rotation matrix has only three independent values, so two axes fix the third. Given \(\mathbf{o}\) and \(\mathbf{a}\), the rule for a right-handed frame gives \(\mathbf{n} = \mathbf{o} \times \mathbf{a}\). In the same way, \(\mathbf{o} = \mathbf{a} \times \mathbf{n}\) and \(\mathbf{a} = \mathbf{n} \times \mathbf{o}\). Before you take the cross product, make sure that the two given axes are perpendicular unit vectors.</p>
+<h4 id="worked-example-e3-2-the-gripper-of-our-mycobot-280">Worked example E3.2: the gripper of our myCobot 280</h4>
+<p>In Figure <a href="#fig-task">1</a>, the task fixes two axes. The gripper points straight down, so \(\mathbf{a} = (0, 0, -1)\). Its fingers open along \(x_A\), so \(\mathbf{o} = (1, 0, 0)\). Find \({}^{A}R_{G}\) in three steps:</p>
+<ol class="nb-list">
+<li data-label="1.">Third axis: \(\mathbf{n} = \mathbf{o}\times\mathbf{a} = \big((0)(-1) - (0)(0),\ (0)(0) - (1)(-1),\ (1)(0) - (0)(0)\big) = (0, 1, 0)\), along \(y_A\).</li>
+<li data-label="2.">Matrix: put \(\mathbf{n}\), \(\mathbf{o}\), and \(\mathbf{a}\) in columns, so \({}^{A}R_{G} = \left[\begin{smallmatrix} 0 &amp; 1 &amp; 0 \\ 1 &amp; 0 &amp; 0 \\ 0 &amp; 0 &amp; -1 \end{smallmatrix}\right]\).</li>
+<li data-label="3.">Test: the columns are perpendicular unit vectors. Along the first row, \(\det = -1\big((1)(-1) - (0)(0)\big) = +1\).</li>
+</ol>
+<h4 id="worked-example-e3-3-missing-entries">Worked example E3.3: missing entries</h4>
+<p>Find the missing entries of the rotation matrix \(R = \left[\begin{smallmatrix} 0.6 &amp; ? &amp; 0 \\ ? &amp; 0.6 &amp; 0 \\ 0 &amp; 0 &amp; ? \end{smallmatrix}\right]\). Use the properties of Section <a href="#sec-props">3.4</a> in three steps:</p>
+<ol class="nb-list">
+<li data-label="1.">Unit columns: \(0.6^2 + n_y^2 = 1\) and \(o_x^2 + 0.6^2 = 1\), so \(n_y = \pm 0.8\) and \(o_x = \pm 0.8\).</li>
+<li data-label="2.">Perpendicular columns: \(\mathbf{n}\cdot\mathbf{o} = 0.6\,o_x + 0.6\,n_y = 0\), so \(o_x = -n_y\).</li>
+<li data-label="3.">Third column: \(\mathbf{a} = \mathbf{n}\times\mathbf{o} = (0,\ 0,\ 0.36 + n_y^2) = (0, 0, 1)\), so the last entry is 1.</li>
+</ol>
+<p>The problem has two answers, \(\mathrm{Rot}(z, 53.13^\circ)\) and \(\mathrm{Rot}(z, -53.13^\circ)\), because \(\cos 53.13^\circ = 0.6\) and \(\sin 53.13^\circ = 0.8\).</p>
+<h3 id="sec-meanings"><span class="nb-secnum">3.7</span> Three meanings of a rotation matrix</h3>
+<p>Spong Section 2.3 gives a rotation matrix three meanings:</p>
+<ul>
+<li>Orientation: \({}^{A}R_{B}\) gives the orientation of frame \(\{B\}\) relative to frame \(\{A\}\) (Section <a href="#sec-noa">3.2</a>).</li>
+<li>Coordinate change: \({}^{A}\mathbf{p} = {}^{A}R_{B}\,{}^{B}\mathbf{p}\) gives the numbers of one point in another frame (Section <a href="#sec-change">3.5</a>).</li>
+<li>Operator: \(\mathbf{p}' = R\,\mathbf{p}\) rotates the vector \(\mathbf{p}\) to a new vector \(\mathbf{p}'\) in the same frame.</li>
+</ul>
+<p>Only the third meaning moves a vector. For example, \(\mathrm{Rot}(z, 30^\circ)\) moves \((2, 0, 1)\) to \((1.732, 1.000, 1)\), as in Example E3.1.</p>
+<h3 id="sec-python3"><span class="nb-secnum">3.8</span> A Python test for a rotation matrix</h3>
+<p>The function <code>is_rotation</code> tests the two conditions of \(SO(3)\) with NumPy <a href="#ref-numpy">[5]</a>. Computers store numbers with rounding errors, so the test allows a small error, the tolerance. For rounded entries, as in Equation <a href="#eq-rfig">(3)</a>, use <code>tol=1e-3</code>.</p>
+<div class="nb-row"><div class="nb-col" style="flex: 0.56 1 0"><pre><code>import numpy as np
+def is_rotation(R, tol=1e-6):
+    R = np.array(R, dtype=float)
+    if R.shape != (3, 3):
+        return False
+    ok = np.allclose(R.T @ R, np.eye(3), atol=tol)
+    return ok and abs(np.linalg.det(R) - 1) &lt; tol
+o, a = np.array([1, 0, 0]), np.array([0, 0, -1])  # E3.2
+RG = np.column_stack([np.cross(o, a), o, a])
+print(RG)                    # [[0 1 0] [1 0 0] [0 0 -1]]
+print(is_rotation(RG))                   # True
+print(is_rotation(np.diag([1, 1, -1])))  # False</code></pre></div><div class="nb-col" style="flex: 0.41 1 0"><p>The code uses four new functions:</p>
+<ul>
+<li>If no entry of <code>A</code> differs from <code>B</code> by more than <code>tol</code>, the function <code>np.allclose(A, B, atol=tol)</code> returns <code>True</code>.</li>
+<li>The function <code>np.linalg.det</code> returns the determinant.</li>
+<li>The function <code>np.column_stack</code> puts vectors side by side as columns.</li>
+<li>The function <code>np.diag</code> makes a matrix with the given numbers on its diagonal.</li>
+</ul></div></div>
+<aside class="nb-box"><p class="nb-box__title">Laboratory link: EXP-1, spatial descriptions and frames</p><p>In EXP-1 of the KDR Laboratory <a href="#ref-lab">[6]</a> in Week 2, you write the function <code>orientation_from_axes</code>. It builds \({}^{A}R_{B}\) from three axes and rejects axes that fail the tests of Section <a href="#sec-props">3.4</a>. Run this code before the session.</p></aside>
+<h2 id="next-lecture">Next lecture</h2>
+<p>Lecture 4 moves the origin of \(\{B\}\) away from the origin of \(\{A\}\). A frame then needs two descriptions: the position vector of its origin and its rotation matrix. Together they give the pose of a rigid body, with six independent values. The example is a part on the table of our myCobot 280.</p>
+<h2 id="key-points-of-section-3">Key points of Section 3</h2>
+<p>Section 3 has eight key points:</p>
+<ul>
+<li>A frame is an origin and three perpendicular unit axes, with \(z = x \times y\).</li>
+<li>The rotation matrix \({}^{A}R_{B} = [\mathbf{n}\ \mathbf{o}\ \mathbf{a}]\) holds the axes of \(\{B\}\), written in \(\{A\}\), as its columns.</li>
+<li>Entry \(r_{ij}\) of \({}^{A}R_{B}\) is the dot product of axis \(i\) of \(\{A\}\) and axis \(j\) of \(\{B\}\), a direction cosine.</li>
+<li>A rotation matrix has \(R^{\mathsf{T}} R = I\) and \(\det R = +1\), so \(R^{-1} = R^{\mathsf{T}}\). A matrix with \(\det = -1\) is a reflection.</li>
+<li>A rotation matrix has nine entries, but only three independent values.</li>
+<li>The coordinate change \({}^{A}\mathbf{p} = {}^{A}R_{B}\,{}^{B}\mathbf{p}\) goes back with \({}^{B}\mathbf{p} = ({}^{A}R_{B})^{\mathsf{T}}\,{}^{A}\mathbf{p}\). The point does not move.</li>
+<li>Two perpendicular unit axes fix the third: \(\mathbf{n} = \mathbf{o}\times\mathbf{a}\).</li>
+<li>A rotation matrix gives an orientation, changes coordinates, and rotates a vector.</li>
+</ul>
+<h2 id="common-errors">Common errors</h2>
+<div class="table-scroll"><table class="nb-tab"><thead><tr><th>Error</th><th>Correction</th></tr></thead><tbody><tr><td>The rows of \({}^{A}R_{B}\) are the axes of \(\{B\}\).</td><td>The columns are the axes of \(\{B\}\). The rows are the axes of \(\{A\}\).</td></tr><tr><td>Any matrix with \(\det = \pm 1\) is a rotation.</td><td>A rotation needs \(R^{\mathsf{T}} R = I\) and \(\det R = +1\).</td></tr><tr><td>The inverse of \(R\) needs row reduction.</td><td>\(R^{-1} = R^{\mathsf{T}}\).</td></tr><tr><td>Nine entries give nine DOF.</td><td>Six equations tie them, so only three values are independent.</td></tr><tr><td>\({}^{A}\mathbf{p} = {}^{A}R_{B}\,{}^{B}\mathbf{p}\) moves the point.</td><td>It describes the same point in another frame.</td></tr><tr><td>Perpendicular columns are enough.</td><td>Each column must also have the length 1.</td></tr><tr><td>\(\mathbf{n} = \mathbf{a}\times\mathbf{o}\).</td><td>\(\mathbf{n} = \mathbf{o}\times\mathbf{a}\). The reverse order gives \(-\mathbf{n}\) and \(\det = -1\).</td></tr></tbody></table></div>
+<h2 id="practice-questions">Practice questions</h2>
+<p>These questions carry no marks, and they follow the order of Section 3. Try each question before you read its short answer. The worked solutions follow on Monday, December 14. Lecture 3 has nine practice questions:</p>
+<ol class="nb-list">
+<li data-label="P3.1">Frame \(\{B\}\) has \(x_B = z_A\), \(y_B = x_A\), and \(z_B = y_A\). Find \({}^{A}R_{B}\).</li>
+<li data-label="P3.2">For \({}^{A}R_{B} = \mathrm{Rot}(z, 60^\circ)\), find the angle between \(x_A\) and \(y_B\). Then find \(r_{12}\) as a direction cosine and from Equation <a href="#eq-rotz">(5)</a>.</li>
+<li data-label="P3.3">Try this question as a multiple-choice question. Which matrix is a rotation matrix? (A) \(\left[\begin{smallmatrix} 1 &amp; 0 &amp; 0 \\ 0 &amp; 1 &amp; 0 \\ 0 &amp; 0 &amp; -1 \end{smallmatrix}\right]\), (B) \(\left[\begin{smallmatrix} 0 &amp; 1 &amp; 0 \\ -1 &amp; 0 &amp; 0 \\ 0 &amp; 0 &amp; 1 \end{smallmatrix}\right]\), (C) \(\left[\begin{smallmatrix} 1 &amp; 1 &amp; 0 \\ 0 &amp; 1 &amp; 0 \\ 0 &amp; 0 &amp; 1 \end{smallmatrix}\right]\), or (D) \(\left[\begin{smallmatrix} 2 &amp; 0 &amp; 0 \\ 0 &amp; 2 &amp; 0 \\ 0 &amp; 0 &amp; 2 \end{smallmatrix}\right]\).</li>
+<li data-label="P3.4">Write \(\mathrm{Rot}(z, 45^\circ)\). Find its inverse without row reduction, and show that the inverse is \(\mathrm{Rot}(z, -45^\circ)\).</li>
+<li data-label="P3.5">For the frame of P3.1, change \({}^{B}\mathbf{p} = (1, 2, 3)\) to \(\{A\}\). Then change the result back to \(\{B\}\).</li>
+<li data-label="P3.6">Frame \(\{B\}\) has \(x_B = -y_A\), \(y_B = x_A\), and \(z_B = z_A\). Write \({}^{A}R_{B}\), and find \({}^{A}\mathbf{p}\) for \({}^{B}\mathbf{p} = (1, 0, 0)\).</li>
+<li data-label="P3.7">Find the missing entries of the rotation matrix \(R = \left[\begin{smallmatrix} ? &amp; 0 &amp; 0.6 \\ 0 &amp; 1 &amp; ? \\ ? &amp; ? &amp; 0.8 \end{smallmatrix}\right]\).</li>
+<li data-label="P3.8">Repeat Example E3.2 for fingers that open along \(y_A\).</li>
+<li data-label="P3.9">Run <code>is_rotation</code> on the four matrices of P3.3. For each <code>False</code>, name the condition that fails.</li>
+</ol>
+<p>Compare your answers with these short answers:</p>
+<ol class="nb-list">
+<li data-label="P3.1">\({}^{A}R_{B} = \left[\begin{smallmatrix} 0 &amp; 1 &amp; 0 \\ 0 &amp; 0 &amp; 1 \\ 1 &amp; 0 &amp; 0 \end{smallmatrix}\right]\). Its columns are \(\mathbf{n} = (0, 0, 1)\), \(\mathbf{o} = (1, 0, 0)\), and \(\mathbf{a} = (0, 1, 0)\).</li>
+<li data-label="P3.2">The angle is \(150^\circ\), so \(r_{12} = \cos 150^\circ = -0.866\). Equation <a href="#eq-rotz">(5)</a> gives \(r_{12} = -\sin 60^\circ = -0.866\).</li>
+<li data-label="P3.3">B, which is \(\mathrm{Rot}(z, -90^\circ)\). A has \(\det = -1\), C has a column of length \(\sqrt{2}\), and D has columns of length 2.</li>
+<li data-label="P3.4">The transpose of \(\mathrm{Rot}(z, 45^\circ)\) swaps \(r_{12} = -0.7071\) and \(r_{21} = 0.7071\), so the inverse is \(\mathrm{Rot}(z, -45^\circ)\).</li>
+<li data-label="P3.5">\({}^{A}\mathbf{p} = (2, 3, 1)\), and \(({}^{A}R_{B})^{\mathsf{T}}(2, 3, 1) = (1, 2, 3)\).</li>
+<li data-label="P3.6">\({}^{A}R_{B} = \left[\begin{smallmatrix} 0 &amp; 1 &amp; 0 \\ -1 &amp; 0 &amp; 0 \\ 0 &amp; 0 &amp; 1 \end{smallmatrix}\right] = \mathrm{Rot}(z, -90^\circ)\), and \({}^{A}\mathbf{p}\) is its first column, \((0, -1, 0)\).</li>
+<li data-label="P3.7">Unit columns give \(o_z = 0\) and \(a_y = 0\). Then \(\mathbf{n} = \mathbf{o}\times\mathbf{a} = (0.8, 0, -0.6)\), so \(R = \left[\begin{smallmatrix} 0.8 &amp; 0 &amp; 0.6 \\ 0 &amp; 1 &amp; 0 \\ -0.6 &amp; 0 &amp; 0.8 \end{smallmatrix}\right]\). The other sign of \(\mathbf{n}\) gives \(\det = -1\), a reflection.</li>
+<li data-label="P3.8">\(\mathbf{a} = (0, 0, -1)\) and \(\mathbf{o} = (0, 1, 0)\), so \(\mathbf{n} = \mathbf{o}\times\mathbf{a} = (-1, 0, 0)\). Then \({}^{A}R_{G} = \left[\begin{smallmatrix} -1 &amp; 0 &amp; 0 \\ 0 &amp; 1 &amp; 0 \\ 0 &amp; 0 &amp; -1 \end{smallmatrix}\right]\), with \(\det = +1\).</li>
+<li data-label="P3.9">Only B returns <code>True</code>. A fails \(\det R = +1\), C fails \(R^{\mathsf{T}} R = I\), and D fails both conditions.</li>
+</ol>
+<h2 id="reading-guide-and-references">Reading guide and references</h2>
+<p>Table <a href="#tab-reading3">1</a> maps each topic of Lecture 3 to its readings. Spong is the book by Spong, Hutchinson, and Vidyasagar <a href="#ref-spong">[2]</a>, and Corke is the book by Corke <a href="#ref-corke">[3]</a>. The MR videos are the <em>Modern Robotics</em> video lectures by Lynch and Park <a href="#ref-mr">[4]</a>. N-IA has no section on the properties of a rotation matrix or on \(SO(3)\). For these topics, use Spong Section 2.2.2.</p>
+<figure class="nb-float nb-float--table" id="tab-reading3"><figcaption class="nb-cap"><span class="nb-cap__num">Table 1.</span> Readings for each topic of Lecture 3.</figcaption><div class="table-scroll"><table class="nb-tab"><thead><tr><th>Topic</th><th>N-IA</th><th>Spong</th><th>Corke</th><th>MR video</th></tr></thead><tbody><tr><td>Frame at the origin, and the matrix \([\mathbf{n}\ \mathbf{o}\ \mathbf{a}]\)</td><td>Section 2.4</td><td>Section 2.2</td><td>Section 2.3.1</td><td>3.2.1, part 1</td></tr><tr><td>Direction cosines</td><td>Section 2.4</td><td>Section 2.2.2</td><td>Section 2.4.3</td><td>None</td></tr><tr><td>Properties of \(R\) and \(SO(3)\)</td><td>None</td><td>Section 2.2.2</td><td>Section 2.3.1</td><td>3.2.1, part 1</td></tr><tr><td>Coordinate change with \(R\)</td><td>Section 2.4</td><td>Section 2.3</td><td>Section 2.4.2</td><td>3.2.1, part 2</td></tr><tr><td>A frame from two axes</td><td>Section 2.4</td><td>None</td><td>Section 2.3.1.4</td><td>None</td></tr></tbody></table></div></figure>
+<p>These notes cite six references:</p>
+<ol class="nb-list">
+<li id="ref-niku" data-label="[1]">S. B. Niku, <em>Introduction to Robotics: Analysis, Control, Applications</em>, third edition, An Indian Adaptation, Wiley India, 2024. ISBN 9789357461306.</li>
+<li id="ref-spong" data-label="[2]">M. W. Spong, S. Hutchinson, and M. Vidyasagar, <em>Robot Modeling and Control</em>, Wiley, 2006. The section numbers follow the copy in the References folder of the course.</li>
+<li id="ref-corke" data-label="[3]">P. Corke, <em>Robotics, Vision and Control: Fundamental Algorithms in Python</em>, third edition, Springer, 2023.</li>
+<li id="ref-mr" data-label="[4]">K. M. Lynch and F. C. Park, <em>Modern Robotics</em>, video lectures, Northwestern University. Click a title to open the video: <a href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-2-1-rotation-matrices-part-1-of-2/">3.2.1 Rotation matrices, part 1</a> and <a href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-2-1-rotation-matrices-part-2-of-2/">3.2.1 Rotation matrices, part 2</a>. All videos are at <a href="https://modernrobotics.northwestern.edu">https://modernrobotics.northwestern.edu</a>.</li>
+<li id="ref-numpy" data-label="[5]">NumPy documentation. <a href="https://numpy.org/doc/stable/">https://numpy.org/doc/stable/</a>.</li>
+<li id="ref-lab" data-label="[6]">Course 25PC2RA204, Kinematics and Dynamics of Robots Laboratory, B. Tech. IV Semester, VNR Vignana Jyothi Institute of Engineering and Technology, list of experiments EXP-1 to EXP-12.</li>
+</ol>
+{% endraw %}

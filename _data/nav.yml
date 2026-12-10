@@ -2,3 +2,5 @@
   url: /
 - name: Schedule
   url: /schedule/
+- name: Notes
+  url: /notes/

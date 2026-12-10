@@ -1,0 +1,17 @@
+---
+layout: default
+---
+{%- comment -%}
+  One set of lecture notes. The page under notes/hNN/ is made from the LaTeX
+  notes by build_notes.py in the course folder; do not edit it by hand.
+{%- endcomment -%}
+<article class="notes">
+  <header class="page-head">
+    <p class="eyebrow">{{ site.data.course.code }} · Lecture notes</p>
+    <h1>{{ page.title }}</h1>
+    <p class="lede">{{ page.date_text }}</p>
+  </header>
+  <div class="prose notes__body">
+    {{ content }}
+  </div>
+</article>
