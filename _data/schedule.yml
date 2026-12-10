@@ -53,12 +53,12 @@
     - date: "Dec 8, 2026"
       topic: "Introduction, Logistics, Robots as Mechanisms"
       notes:
-        - name: "Lecture 1 notes"
+        - name: "Lecture 1"
           url: "/notes/h01/"
     - date: "Dec 9, 2026"
       topic: "Points and Vectors in Matrix Form"
       notes:
-        - name: "Lecture 2 notes"
+        - name: "Lecture 2"
           url: "/notes/h02/"
     - date: "Dec 10, 2026"
       topic: "No class (Coding Assessment)"
@@ -66,7 +66,7 @@
     - date: "Dec 11, 2026"
       topic: "A Frame at the Origin and Its Rotation Matrix"
       notes:
-        - name: "Lecture 3 notes"
+        - name: "Lecture 3"
           url: "/notes/h03/"
     - date: "Dec 12, 2026"
       topic: "No class (Second Saturday)"
