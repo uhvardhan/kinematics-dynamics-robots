@@ -48,17 +48,26 @@
 # A week with dates but no sessions shows one row of dashes under its dates.
 
 - week: 1
-  dates: ["Dec 8, 2026", "Dec 10, 2026", "Dec 11, 2026", "Dec 12, 2026"]
+  dates: ["Dec 8, 2026", "Dec 9, 2026", "Dec 10, 2026", "Dec 11, 2026", "Dec 12, 2026"]
   sessions:
     - date: "Dec 8, 2026"
-      topic: ""
-      notes: []
+      topic: "Introduction, Logistics, Robots as Mechanisms"
+      notes:
+        - name: "Lecture 1 notes"
+          url: "/notes/h01/"
+    - date: "Dec 9, 2026"
+      topic: "Points and Vectors in Matrix Form"
+      notes:
+        - name: "Lecture 2 notes"
+          url: "/notes/h02/"
     - date: "Dec 10, 2026"
       topic: "No class (Coding Assessment)"
       notes: []
     - date: "Dec 11, 2026"
-      topic: ""
-      notes: []
+      topic: "A Frame at the Origin and Its Rotation Matrix"
+      notes:
+        - name: "Lecture 3 notes"
+          url: "/notes/h03/"
     - date: "Dec 12, 2026"
       topic: "No class (Second Saturday)"
       notes: []
