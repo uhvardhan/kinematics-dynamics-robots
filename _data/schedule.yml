@@ -76,14 +76,16 @@
   dates: ["Dec 15, 2026", "Dec 17, 2026", "Dec 18, 2026", "Dec 19, 2026"]
   sessions:
     - date: "Dec 15, 2026"
-      topic: ""
+      topic: "A Frame at the Origin and Its Rotation Matrix"
       notes: []
     - date: "Dec 17, 2026"
-      topic: ""
+      topic: "No class (Interview Training)"
       notes: []
     - date: "Dec 18, 2026"
-      topic: ""
-      notes: []
+      topic: "A Frame Relative to a Fixed Frame, and the Pose of a Body"
+      notes:
+        - name: "Lecture 4"
+          url: "/notes/h04/"
     - date: "Dec 19, 2026"
       topic: "Guest Lecture - Dr. Nishanth Koganti"
       notes: []
@@ -92,8 +94,10 @@
   dates: ["Dec 22, 2026", "Dec 24, 2026", "Dec 25, 2026", "Dec 26, 2026"]
   sessions:
     - date: "Dec 22, 2026"
-      topic: ""
-      notes: []
+      topic: "The Homogeneous Transformation Matrix and Pure Translation"
+      notes:
+        - name: "Lecture 5"
+          url: "/notes/h05/"
     - date: "Dec 24, 2026"
       topic: ""
       notes: []
