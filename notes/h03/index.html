@@ -41,7 +41,7 @@ mathjax: true
 <div class="nb-math" id="eq-noa">\[{}^{0}R_{1} = \begin{bmatrix} \mathbf{n} &amp; \mathbf{o} &amp; \mathbf{a} \end{bmatrix}
 = \begin{bmatrix} n_x &amp; o_x &amp; a_x \\ n_y &amp; o_y &amp; a_y \\ n_z &amp; o_z &amp; a_z \end{bmatrix}. \tag{4}\]</div>
 <p>So \({}^{0}R_{1}\) also gives the orientation of \(\{1\}\) relative to \(\{0\}\), and N-IA calls it the orientation matrix. On the gripper of Figure <a href="#fig-task">1</a>, the approach vector \(\mathbf{a}\) points to the part. The orientation vector \(\mathbf{o}\) points from one finger to the other. The normal vector is \(\mathbf{n} = \mathbf{o} \times \mathbf{a}\).</p>
-<aside class="nb-box"><p class="nb-box__title">Textbook note: the matrix of Beard</p><p>Beard <a href="#ref-beard">[4]</a>, Section 1.1, uses the same steps. He writes the frame number at the top right, as in \(\hat{\imath}^0\) and \(\mathbf{p}^0\). But he takes the dot products with the axes of the rotated frame, not with the axes of \(\{0\}\). So he gets \(\mathbf{p}^1 = R_0^1\,\mathbf{p}^0\), a coordinate change from \(\{0\}\) to \(\{1\}\). His \(R_0^1\) is our \({}^{1}R_{0}\), the transpose of \({}^{0}R_{1}\) (Section <a href="#sec-change">3.5</a>). So in his matrix for a rotation about \(z\), the signs of \(\sin\theta\) change places.</p></aside>
+<aside class="nb-box"><p class="nb-box__title">Textbook note: the matrix of Beard</p><p>Beard <a href="#ref-beard">[4]</a>, Section 1.1, uses the same steps. He writes the frame number at the top right, as in \(\hat{\imath}^0\) and \(\mathbf{p}^0\). But he takes the dot products with the axes of the rotated frame, not with the axes of \(\{0\}\). So he gets \(\mathbf{p}^1 = R_0^1\,\mathbf{p}^0\), a coordinate change from \(\{0\}\) to \(\{1\}\). His \(R_0^1\) is our \({}^{1}R_{0}\), the transpose of \({}^{0}R_{1}\) (Section <a href="#sec-change">3.5</a>). So in his matrix for a rotation about the \(z\)-axis, the signs of \(\sin\theta\) change places.</p></aside>
 <h3 id="sec-rotz"><span class="nb-secnum">3.3</span> A rotation about the \(z\)-axis</h3>
 <p>Let \(\{1\}\) be frame \(\{0\}\) after a rotation by the angle \(\theta\) about the \(z\)-axis (Figure <a href="#fig-twoframes">2</a>b). The unit vector \(\hat{k}_{1}\) stays on \(\hat{k}_{0}\), and \(\hat{\imath}_{1}\) and \(\hat{\jmath}_{1}\) rotate in the \(x\)-\(y\) plane. Read the angles between the axes from the figure:</p>
 <ul>
@@ -51,7 +51,7 @@ mathjax: true
 </ul>
 <p>The unit vector \(\hat{k}_{1} = \hat{k}_{0}\) is perpendicular to \(\hat{\imath}_{0}\) and \(\hat{\jmath}_{0}\), so Equation <a href="#eq-dcm">(3)</a> gives the matrix \(\mathrm{Rot}(z, \theta)\) of N-IA:</p>
 <div class="nb-math" id="eq-rotz">\[\mathrm{Rot}(z, \theta) = \begin{bmatrix} \cos\theta &amp; -\sin\theta &amp; 0 \\ \sin\theta &amp; \cos\theta &amp; 0 \\ 0 &amp; 0 &amp; 1 \end{bmatrix}. \tag{5}\]</div>
-<p>A positive \(\theta\) rotates \(x\) toward \(y\), by the right-hand rule about \(z\). Lecture 6 derives the rotations about \(x\) and \(y\).</p>
+<p>A positive \(\theta\) rotates \(\hat{\imath}_{1}\) from \(\hat{\imath}_{0}\) toward \(\hat{\jmath}_{0}\), by the right-hand rule about \(\hat{k}_{0}\). Lecture 6 derives the rotations about the \(x\)- and \(y\)-axes.</p>
 <h3 id="sec-props"><span class="nb-secnum">3.4</span> Properties of a rotation matrix</h3>
 <p>The three properties of a frame in Section <a href="#sec-whatframe">3.1</a> give the rotation matrix three properties.</p>
 <h4 id="property-1-the-transpose-is-the-inverse">Property 1: the transpose is the inverse</h4>
