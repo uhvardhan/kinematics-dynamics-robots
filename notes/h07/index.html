@@ -1,0 +1,153 @@
+---
+layout: notes
+title: "Lecture 7: Combined Transformations"
+hour: 7
+date_text: "Saturday, January 2, 2027"
+permalink: /notes/h07/
+mathjax: true
+---
+{% raw %}
+<nav class="nb-toc" aria-label="Contents"><p class="nb-toc__title">Contents</p><ul><li><a href="#a-task-is-a-sequence-of-motions">A task is a sequence of motions</a></li><li><a href="#sec-comb7">7 Combined transformations</a></li><li class="nb-toc__sub"><a href="#sec-fixed">7.1 A sequence about the reference frame</a></li><li class="nb-toc__sub"><a href="#sec-order">7.2 The order of motions matters</a></li><li class="nb-toc__sub"><a href="#sec-current">7.3 A sequence about the current frame</a></li><li class="nb-toc__sub"><a href="#sec-both">7.4 One two-step problem, solved both ways</a></li><li class="nb-toc__sub"><a href="#sec-offaxis">7.5 Rotation about an axis that does not pass through the origin</a></li><li class="nb-toc__sub"><a href="#sec-python7">7.6 Python functions for a sequence of motions</a></li><li><a href="#next-lecture">Next lecture</a></li><li><a href="#key-points-of-section-7">Key points of Section 7</a></li><li><a href="#common-errors">Common errors</a></li><li><a href="#practice-questions">Practice questions</a></li><li><a href="#reading-guide-and-references">Reading guide and references</a></li></ul></nav>
+<h2 id="a-task-is-a-sequence-of-motions">A task is a sequence of motions</h2>
+<p>A pick-and-place task moves the gripper of our myCobot 280 through a sequence of motions. The gripper rotates to face the part, moves down along its own approach axis, closes, and lifts. Lectures 5 and 6 gave the matrix of each single motion: a pure translation or a pure rotation about one axis. This lecture combines several motions into one matrix.</p>
+<p>The combined matrix depends on two choices: the order of the motions, and the frame that each motion refers to. A motion can refer to the fixed reference frame or to the current frame of the moving body. The same motions in another order, or about other axes, end in another pose.</p>
+<h2 id="sec-comb7"><span class="nb-secnum">7</span> Combined transformations</h2>
+<p>Course 25PC1RA205 did not cover frames, so all the topics of this section are new. The section builds on the HTM and the chain rule of Lecture 5, and on the rotation matrices of Lecture 6. N-IA, the Indian adaptation of the textbook by Niku <a href="#ref-niku">[1]</a>, covers these topics in Section 2.6. Read its parts on combined transformations and on transformations relative to the rotating frame.</p>
+<p>After this section, you can write the matrix of a sequence of motions about the reference frame or about the current frame. You can show that the order of the motions matters, and you can solve one problem both ways. You can also rotate a point about an axis that does not pass through the origin.</p>
+<h3 id="sec-fixed"><span class="nb-secnum">7.1</span> A sequence about the reference frame</h3>
+<p>Let each motion refer to the axes of the fixed reference frame \(\{x, y, z\}\), as in Lecture 6. Each motion then acts on the body as an operator, the third meaning of an HTM in Lecture 5. The first motion moves a point \(\mathbf{p}\) to \(T_1\mathbf{p}\). The second motion acts on that result, so it gives \(T_2(T_1\mathbf{p})\). After \(k\) motions,</p>
+<div class="nb-math" id="eq-fixed">\[\mathbf{p}_{\text{final}} = T\,\mathbf{p}, \qquad T = T_k \cdots T_2\,T_1. \tag{1}\]</div>
+<p>Here \(T_1\) to \(T_k\) are the \(4 \times 4\) matrices of the single motions, in the order of the motions, and \(T\) is the combined matrix. Each rotation has the \(4 \times 4\) form of Lecture 6. So each new motion about the reference frame multiplies on the left, and N-IA calls this rule premultiplication. Read the product from right to left to follow the motions in time. Example E6.3 of Lecture 6 used this rule for one motion. There, the rotation of joint J1 about \(z_0\) multiplied the gripper frame on the left.</p>
+<h4 id="example-e7-1-three-motions-about-the-reference-frame">Example E7.1: three motions about the reference frame</h4>
+<p>A point \(p\) of a body has the body coordinates \((3, 1, 2)\). At the start, the body frame lies on the reference frame. The body then makes three motions about the reference frame. In order, they are a rotation of \(90^\circ\) about \(x\), a translation by \((5, 0, -2)\), and a rotation of \(90^\circ\) about \(z\). Find the final coordinates of \(p\) in the reference frame. Solve the example in two ways.</p>
+<div class="nb-row"><div class="nb-col" style="flex: 0.64 1 0"><p>The first way applies one motion at a time. The rotation gives \(\mathrm{Rot}(x, 90^\circ)\,(3, 1, 2) = (3, -2, 1)\), the translation gives \((8, -2, -1)\), and \(\mathrm{Rot}(z, 90^\circ)\,(8, -2, -1) = (2, 8, -1)\). The second way uses one product, with the last motion on the left: \(T = \mathrm{Rot}(z, 90^\circ)\,\mathrm{Trans}(5, 0, -2)\,\mathrm{Rot}(x, 90^\circ)\). Then \(T\,[3\ \ 1\ \ 2\ \ 1]^{\mathsf{T}} = [2\ \ 8\ \ {-1}\ \ 1]^{\mathsf{T}}\), the same answer.</p></div><div class="nb-col" style="flex: 0.33 1 0"><div class="nb-math">\[T = \begin{bmatrix} 0 &amp; 0 &amp; 1 &amp; 0 \\ 1 &amp; 0 &amp; 0 &amp; 5 \\ 0 &amp; 1 &amp; 0 &amp; -2 \\ 0 &amp; 0 &amp; 0 &amp; 1 \end{bmatrix}\]</div></div></div>
+<p>The product is the better method for many points, because the program builds \(T\) once.</p>
+<h3 id="sec-order"><span class="nb-secnum">7.2</span> The order of motions matters</h3>
+<p>If the order of two factors in a product does not change the result, the two factors commute. Numbers commute: \(3 \times 5 = 5 \times 3\). Matrices in general do not commute. Take two rotations of \(90^\circ\), about \(z\) and about \(x\):</p>
+<div class="nb-math">\[\mathrm{Rot}(z, 90^\circ)\,\mathrm{Rot}(x, 90^\circ) = \begin{bmatrix} 0 &amp; 0 &amp; 1 \\ 1 &amp; 0 &amp; 0 \\ 0 &amp; 1 &amp; 0 \end{bmatrix}, \qquad
+\mathrm{Rot}(x, 90^\circ)\,\mathrm{Rot}(z, 90^\circ) = \begin{bmatrix} 0 &amp; -1 &amp; 0 \\ 0 &amp; 0 &amp; -1 \\ 1 &amp; 0 &amp; 0 \end{bmatrix}.\]</div>
+<p>The two products differ. So a rotation about \(x\) and then a rotation about \(z\) give another orientation than the same two rotations in the reverse order. A book on a table shows this. Rotate it by \(90^\circ\) about one edge and then by \(90^\circ\) about another edge. Then start again, and use the reverse order. The two final positions of the book differ.</p>
+<p>A rotation and a translation do not commute either. The product \(\mathrm{Rot}(x, 90^\circ)\,\mathrm{Trans}(0, 10, 0)\) has the translation block \((0, 0, 10)\), but \(\mathrm{Trans}(0, 10, 0)\,\mathrm{Rot}(x, 90^\circ)\) has \((0, 10, 0)\). Three cases do commute. Two translations commute, as Lecture 5 showed. Two rotations about the same axis commute, because their angles add, as Lecture 6 showed. A rotation also commutes with a translation along the axis of that rotation.</p>
+<h4 id="self-test-the-order-of-the-product">Self-test: the order of the product</h4>
+<p>Try this multiple-choice question before you read the answer. A frame rotates by \(90^\circ\) about the reference \(z\)-axis, and then by \(90^\circ\) about the reference \(x\)-axis. Which matrix gives the final orientation? Choose one answer: (A) \(\mathrm{Rot}(x, 90^\circ)\,\mathrm{Rot}(z, 90^\circ)\), (B) \(\mathrm{Rot}(z, 90^\circ)\,\mathrm{Rot}(x, 90^\circ)\), (C) \(\mathrm{Rot}(z, 90^\circ) + \mathrm{Rot}(x, 90^\circ)\), or (D) \(\mathrm{Rot}(z, 180^\circ)\).</p>
+<p>The answer is A. Both motions refer to the reference frame, so the second motion multiplies on the left. Answer B writes the matrices from left to right in the order of time. That order is correct only for motions about the current frame (Section <a href="#sec-current">7.3</a>). Answer C adds the matrices, but a sum of two rotation matrices is not a rotation matrix. Answer D adds the angles, but angles add only for rotations about one axis.</p>
+<h3 id="sec-current"><span class="nb-secnum">7.3</span> A sequence about the current frame</h3>
+<p>Now let each motion refer to the axes of the current frame. The current frame is the frame \(\{n, o, a\}\) of the body after the motions so far. An industrial robot uses the current frame for a jog in its tool frame: a jog along \(z\) moves the tool along its own approach axis. A motion about the current frame describes the new frame relative to the old frame. So it is the HTM \({}^{\text{old}}T_{\text{new}}\), the first meaning of an HTM in Lecture 5.</p>
+<p>The chain rule of Lecture 5 then gives the new frame: \({}^{0}T_{\text{new}} = {}^{0}T_{\text{old}}\;{}^{\text{old}}T_{\text{new}}\). So the matrix of the new motion goes on the right. Let \(F_0\) be the frame of the body before the first motion. After \(k\) motions,</p>
+<div class="nb-math" id="eq-current">\[F = F_0\,T_1\,T_2 \cdots T_k. \tag{2}\]</div>
+<p>N-IA calls this rule postmultiplication. Read the product from left to right to follow the motions in time. For a start frame on the reference frame, \(F_0 = I\), and \(T = T_1\,T_2 \cdots T_k\).</p>
+<h4 id="example-e7-2-the-same-three-motions-about-the-current-frame">Example E7.2: the same three motions about the current frame</h4>
+<div class="nb-row"><div class="nb-col" style="flex: 0.64 1 0"><p>Take the point and the three motions of Example E7.1, but let each motion refer to the current frame. Equation <a href="#eq-current">(2)</a> gives the product \(T = \mathrm{Rot}(x, 90^\circ)\,\mathrm{Trans}(5, 0, -2)\,\mathrm{Rot}(z, 90^\circ)\). Then \(T\,[3\ \ 1\ \ 2\ \ 1]^{\mathsf{T}} = [4\ \ 0\ \ 3\ \ 1]^{\mathsf{T}}\). So the point ends at \((4, 0, 3)\), not at \((2, 8, -1)\).</p></div><div class="nb-col" style="flex: 0.33 1 0"><div class="nb-math">\[T = \begin{bmatrix} 0 &amp; -1 &amp; 0 &amp; 5 \\ 0 &amp; 0 &amp; -1 &amp; 2 \\ 1 &amp; 0 &amp; 0 &amp; 0 \\ 0 &amp; 0 &amp; 0 &amp; 1 \end{bmatrix}\]</div></div></div>
+<p>The product of Example E7.2 is the product of Example E7.1 with the order reversed. So the current-frame sequence “first \(A\), then \(B\)” gives the same matrix as the reference-frame sequence “first \(B\), then \(A\)”. This result gives a second way to compute E7.2. Apply \(\mathrm{Rot}(z, 90^\circ)\) first, then the translation, then \(\mathrm{Rot}(x, 90^\circ)\), all about the reference frame. The point goes to \((-1, 3, 2)\), then to \((4, 3, 0)\), and then to \((4, 0, 3)\).</p>
+<p>A program often mixes the two kinds of motion. Keep one running product \(T\), and start with \(T = F_0\). Take the motions \(M\) in the order of time, and use this rule for each motion:</p>
+<div class="nb-math">\[T \leftarrow M\,T \ \text{ for a motion about the reference frame}, \qquad T \leftarrow T\,M \ \text{ for a motion about the current frame}.\]</div>
+<p>Problem P7.5 uses this rule.</p>
+<h3 id="sec-both"><span class="nb-secnum">7.4</span> One two-step problem, solved both ways</h3>
+<h4 id="example-e7-3-rotate-then-move-100-mm-along">Example E7.3: rotate, then move 100 mm along \(x\)</h4>
+<p>A frame starts on the reference frame. It makes two motions: a rotation of \(90^\circ\) about \(z\), and then a translation of 100 mm along \(x\). Find the final frame in two cases. The two cases differ in the frame of the motions.</p>
+<p>In case (a), both motions refer to the reference frame, so the second motion goes on the left: \(T_a = \mathrm{Trans}(100, 0, 0)\,\mathrm{Rot}(z, 90^\circ)\). In case (b), both motions refer to the current frame, so the second motion goes on the right: \(T_b = \mathrm{Rot}(z, 90^\circ)\,\mathrm{Trans}(100, 0, 0)\). The two products are</p>
+<div class="nb-math">\[T_a = \begin{bmatrix} 0 &amp; -1 &amp; 0 &amp; 100 \\ 1 &amp; 0 &amp; 0 &amp; 0 \\ 0 &amp; 0 &amp; 1 &amp; 0 \\ 0 &amp; 0 &amp; 0 &amp; 1 \end{bmatrix}, \qquad
+T_b = \begin{bmatrix} 0 &amp; -1 &amp; 0 &amp; 0 \\ 1 &amp; 0 &amp; 0 &amp; 100 \\ 0 &amp; 0 &amp; 1 &amp; 0 \\ 0 &amp; 0 &amp; 0 &amp; 1 \end{bmatrix}.\]</div>
+<p>The two frames have the same orientation, but different origins (Figure <a href="#fig-both">1</a>). In case (a), the frame moves along \(x_0\), to \((100, 0, 0)\). In case (b), the rotation first brings the \(x\)-axis of the frame onto \(y_0\). So the move along the current \(x\)-axis takes the frame to \((0, 100, 0)\).</p>
+<figure class="nb-float" id="fig-both"><img class="nb-fig" src="fig-1.png" alt="Drawing 1" width="588"><figcaption class="nb-cap"><span class="nb-cap__num">Figure 1.</span> Example E7.3, top view, with \(z\) out of the page. The orange arc is the first motion, \(90^\circ\) about \(z\). The orange arrow is the second motion, 100 mm along \(x\). Both final frames have \(x'\) along \(y_0\), but their origins differ.</figcaption></figure>
+<p>One matrix can describe both kinds of sequence. Read \(T_a\) from right to left: rotate about the reference \(z\), then translate along the reference \(x\). Read \(T_a\) from left to right: translate along \(x\), then rotate about the new, current \(z\). Both readings end in the same frame. So before you write a product, decide which frame each motion refers to, and write that frame next to the motion.</p>
+<aside class="nb-box"><p class="nb-box__title">Laboratory link: jog frames of an industrial robot</p><p>EXP-10 jogs the six-axis industrial robot of our laboratory from its teach pendant. With the tool tilted, jog along \(z\) in the world frame and then in the tool frame. The first jog premultiplies and moves the tool along the vertical axis. The second jog postmultiplies and moves the tool along its own approach axis.</p></aside>
+<h3 id="sec-offaxis"><span class="nb-secnum">7.5</span> Rotation about an axis that does not pass through the origin</h3>
+<p>The matrices of Lecture 6 rotate about axes through the origin. A turntable, a door, or a robot joint often rotates about an axis through another point \(\mathbf{c}\). Three motions about the reference frame give this rotation:</p>
+<ol class="nb-list">
+<li data-label="1.">Translate by \(-\mathbf{c}\), so that the axis passes through the origin.</li>
+<li data-label="2.">Rotate about the axis through the origin.</li>
+<li data-label="3.">Translate by \(+\mathbf{c}\), so that the axis returns to its place.</li>
+</ol>
+<p>The rule of Equation <a href="#eq-fixed">(1)</a> puts the last motion on the left. So for an axis parallel to \(z\),</p>
+<div class="nb-math" id="eq-offaxis">\[T = \mathrm{Trans}(\mathbf{c})\,\mathrm{Rot}(z, \theta)\,\mathrm{Trans}(-\mathbf{c}). \tag{3}\]</div>
+<p>The rotation block of \(T\) is \(\mathrm{Rot}(z, \theta)\), and its translation block is \(\mathbf{c} - \mathrm{Rot}(z, \theta)\,\mathbf{c}\). Each point on the axis keeps its place, as it must.</p>
+<h4 id="example-e7-4-a-turntable">Example E7.4: a turntable</h4>
+<p>A turntable on the table in front of our myCobot 280 has a vertical axis through the point \(\mathbf{c} = (200, 0, 0)\) mm of the base frame. A part on the turntable has a mark at \((250, 0, 20)\) mm. The turntable rotates by \(90^\circ\). Find the mark. The solution has three steps:</p>
+<ol class="nb-list">
+<li data-label="1.">Translate by \(-\mathbf{c}\): \((250, 0, 20) - (200, 0, 0) = (50, 0, 20)\).</li>
+<li data-label="2.">Rotate: \(\mathrm{Rot}(z, 90^\circ)\,(50, 0, 20) = (0, 50, 20)\).</li>
+<li data-label="3.">Translate by \(+\mathbf{c}\): \((0, 50, 20) + (200, 0, 0) = (200, 50, 20)\) mm.</li>
+</ol>
+<p>The single matrix of Equation <a href="#eq-offaxis">(3)</a> has the translation block \((200, 0, 0) - (0, 200, 0) = (200, -200, 0)\). It gives the same mark. Test the answer: the mark stays 50 mm from the axis and 20 mm above the table.</p>
+<aside class="nb-box"><p class="nb-box__title">Enrichment: every rotation is one rotation about one axis</p><p>This box goes beyond the syllabus, and the examinations do not test it. The theorem of Euler says that every rotation matrix is one rotation by an angle \(\theta\) about a unit axis \(\mathbf{k}\). The formula of Rodrigues builds the matrix from \(\mathbf{k}\) and \(\theta\):</p>
+<div class="nb-math">\[R = \cos\theta\,I + (1 - \cos\theta)\,\mathbf{k}\mathbf{k}^{\mathsf{T}} + \sin\theta\,[\mathbf{k}]_\times = I + \sin\theta\,[\mathbf{k}]_\times + (1 - \cos\theta)\,[\mathbf{k}]_\times^2.\]</div>
+<p>The matrix \([\mathbf{k}]_\times\) has the rows \((0, -k_z, k_y)\), \((k_z, 0, -k_x)\), and \((-k_y, k_x, 0)\), and it does the cross product: \([\mathbf{k}]_\times\mathbf{v} = \mathbf{k}\times\mathbf{v}\).</p>
+<p>For example, the product \(\mathrm{Rot}(z, 90^\circ)\,\mathrm{Rot}(x, 90^\circ)\) of Section <a href="#sec-order">7.2</a> moves \(x\) to \(y\), \(y\) to \(z\), and \(z\) to \(x\). So it does not move the diagonal direction \((1, 1, 1)\), and its axis is \(\mathbf{k} = (1, 1, 1)/\sqrt{3}\). Its trace, the sum of its diagonal entries, is 0. For a rotation by \(\theta\), the trace is \(1 + 2\cos\theta\), so \(\theta = 120^\circ\). The formula of Rodrigues with these values gives the same matrix. Spong <a href="#ref-spong">[2]</a> covers this form in Section 2.5.3.</p></aside>
+<aside class="nb-box"><p class="nb-box__title">ROS link: the order in a frame tree</p><p>In course 25PC1RA203, each transform of the TF2 frame tree gives a child frame relative to its parent frame. So each transform is a motion about the current frame. As in Equation <a href="#eq-current">(2)</a>, TF2 puts each new transform on the right, from the base of our myCobot 280 to its flange.</p></aside>
+<h3 id="sec-python7"><span class="nb-secnum">7.6</span> Python functions for a sequence of motions</h3>
+<div class="nb-row"><div class="nb-col" style="flex: 0.58 1 0"><pre><code>import numpy as np
+np.set_printoptions(precision=2, suppress=True)
+# htm, trans: Lecture 5. rotx, roty, rotz: Lecture 6.
+
+def R4(R):
+    return htm(R, [0, 0, 0])
+
+def sequence(motions, about="reference", F0=np.eye(4)):
+    T = F0.copy()
+    for M in motions:
+        T = M @ T if about == "reference" else T @ M
+    return T
+
+d = np.radians
+moves = [R4(rotx(d(90))), trans(5, 0, -2), R4(rotz(d(90)))]
+p = [3, 1, 2, 1]
+print(sequence(moves, "reference") @ p)  # [ 2.  8. -1.  1.]
+print(sequence(moves, "current") @ p)    # [4. 0. 3. 1.]
+A = rotz(d(90)) @ rotx(d(90))
+print(np.allclose(A, rotx(d(90)) @ rotz(d(90))))  # False
+c = np.array([200, 0, 0])
+T = trans(*c) @ R4(rotz(d(90))) @ trans(*(-c))
+print(T @ [250, 0, 20, 1])               # [200.  50.  20.   1.]</code></pre></div><div class="nb-col" style="flex: 0.39 1 0"><p>The function <code>R4</code> gives the \(4 \times 4\) form of a rotation matrix. The function <code>sequence</code> combines \(4 \times 4\) motions in the order of time, and its second argument selects the rule. Compare the outputs with Examples E7.1, E7.2, and E7.4. Keep both functions for later lectures.</p>
+<aside class="nb-box"><p class="nb-box__title">Laboratory link: EXP-2</p><p>The KDR Laboratory syllabus <a href="#ref-lab">[5]</a> gives the aim of EXP-2: write a program to calculate the final pose of a rigid body after a sequence of translations and rotations. The function <code>sequence</code> is the core of that program. In EXP-2, give each motion a label, reference or current, and use the rule for a mixed sequence of Section <a href="#sec-current">7.3</a>.</p></aside></div></div>
+<h2 id="next-lecture">Next lecture</h2>
+<p>Lecture 8 is a studio hour with no new theory. Teams build two chains of frames with the functions of Lectures 5 to 7. The first chain runs from the base frame of our myCobot 280 through a camera to a part. The second chain runs through the links of the robot, from <code>g_base</code> to <code>joint6_flange</code>, and teams compare it with the frame tree of ROS. N-IA Sections 2.4 to 2.6 cover the theory that the studio uses.</p>
+<h2 id="key-points-of-section-7">Key points of Section 7</h2>
+<p>Section 7 has seven key points:</p>
+<ul>
+<li>The order of motions matters: two rotations about different axes do not commute.</li>
+<li>For motions about the reference frame, each new motion goes on the left: \(T = T_k \cdots T_2\,T_1\).</li>
+<li>For motions about the current frame, each new motion goes on the right: \(F = F_0\,T_1\,T_2 \cdots T_k\).</li>
+<li>The rule for the current frame is the chain rule of Lecture 5, applied to each motion.</li>
+<li>A sequence about the current frame equals the sequence about the reference frame in the reverse order.</li>
+<li>For a mixed sequence, keep one running product, and put each motion on its own side.</li>
+<li>A rotation about an axis parallel to \(z\) through the point \(\mathbf{c}\) is \(\mathrm{Trans}(\mathbf{c})\,\mathrm{Rot}(z, \theta)\,\mathrm{Trans}(-\mathbf{c})\).</li>
+</ul>
+<h2 id="common-errors">Common errors</h2>
+<div class="table-scroll"><table class="nb-tab"><thead><tr><th>Error</th><th>Correction</th></tr></thead><tbody><tr><td>Put the first motion on the left for the reference frame.</td><td>For the reference frame, the first motion is on the right.</td></tr><tr><td>Multiply on the left for a jog in the tool frame.</td><td>A motion about the current frame goes on the right.</td></tr><tr><td>Add the angles of rotations about different axes.</td><td>Multiply the matrices in the correct order.</td></tr><tr><td>Use \(\mathrm{Rot}(z, \theta)\) for a turntable away from the origin.</td><td>Use \(\mathrm{Trans}(\mathbf{c})\,\mathrm{Rot}(z, \theta)\,\mathrm{Trans}(-\mathbf{c})\).</td></tr><tr><td>Assume that a rotation and a translation commute.</td><td>They commute only for a translation along the axis.</td></tr></tbody></table></div>
+<h2 id="practice-questions">Practice questions</h2>
+<p>These questions carry no marks, and they follow the order of Section 7. Try each question before you read its short answer. Lecture 7 has eight practice questions:</p>
+<ol class="nb-list">
+<li data-label="P7.1">A point has the body coordinates \((1, 0, 0)\). The body first moves by \(\mathrm{Trans}(0, 0, 10)\), and then it rotates by \(90^\circ\) about \(y\), both about the reference frame. Find the final point.</li>
+<li data-label="P7.2">Does \(\mathrm{Rot}(x, 90^\circ)\,\mathrm{Rot}(z, 90^\circ)\) equal \(\mathrm{Rot}(z, 90^\circ)\,\mathrm{Rot}(x, 90^\circ)\)? Apply both products to \((1, 0, 0)\).</li>
+<li data-label="P7.3">A body rotates by \(R_1\), then by \(R_2\). Write the combined matrix (a) about the reference frame, and (b) about the current frame.</li>
+<li data-label="P7.4">Repeat Problem P7.1 with both motions about the current frame.</li>
+<li data-label="P7.5">A frame starts on the reference frame. It rotates by \(90^\circ\) about the reference \(z\)-axis, and then it moves 50 units along its own \(x\)-axis. Last, it rotates by \(90^\circ\) about the reference \(x\)-axis. Find the final frame.</li>
+<li data-label="P7.6">The gripper frame \({}^{0}T_{G}\) of Example E5.3 points down, with its tool point at \((185, 0, 100)\) mm. Find the tool point after a translation of 50 mm (a) along \(z_0\), and (b) along the approach axis \(\mathbf{a}\) of the gripper.</li>
+<li data-label="P7.7">Read \(\mathrm{Rot}(x, 90^\circ)\,\mathrm{Trans}(0, 10, 0)\) and \(\mathrm{Trans}(0, 10, 0)\,\mathrm{Rot}(x, 90^\circ)\) from left to right, as motions about the current frame. Where does the origin of the frame go in each case, and why?</li>
+<li data-label="P7.8">A door rotates about a vertical hinge axis through the point \((0, 100, 0)\). A point of the door is at \((0, 150, 0)\). Find the point after a rotation of the door by \(-90^\circ\).</li>
+</ol>
+<p>Compare your answers with these short answers:</p>
+<ol class="nb-list">
+<li data-label="P7.1">\(T = \mathrm{Rot}(y, 90^\circ)\,\mathrm{Trans}(0, 0, 10)\). The point goes to \((1, 0, 10)\), and then to \((10, 0, -1)\).</li>
+<li data-label="P7.2">No. The first product gives \((0, 0, 1)\), and the second gives \((0, 1, 0)\).</li>
+<li data-label="P7.3">(a) \(R_2\,R_1\). (b) \(R_1\,R_2\).</li>
+<li data-label="P7.4">\(T = \mathrm{Trans}(0, 0, 10)\,\mathrm{Rot}(y, 90^\circ)\). The point goes to \((0, 0, 9)\).</li>
+<li data-label="P7.5">\(T = \mathrm{Rot}(x, 90^\circ)\,\mathrm{Rot}(z, 90^\circ)\,\mathrm{Trans}(50, 0, 0)\). The rotation block has the rows \((0, -1, 0)\), \((0, 0, -1)\), and \((1, 0, 0)\), and the origin is at \((0, 0, 50)\).</li>
+<li data-label="P7.6">(a) \(\mathrm{Trans}(0, 0, 50)\,{}^{0}T_{G}\) moves the tool point up to \((185, 0, 150)\) mm. (b) \({}^{0}T_{G}\,\mathrm{Trans}(0, 0, 50)\) moves it down to \((185, 0, 50)\) mm, toward the part. In both cases, the axes do not change.</li>
+<li data-label="P7.7">In the first product, the rotation brings the \(y\)-axis onto \(z_0\) before the move of 10, so the origin goes to \((0, 0, 10)\). In the second, the origin goes to \((0, 10, 0)\), and the rotation does not move it.</li>
+<li data-label="P7.8">\(T = \mathrm{Trans}(0, 100, 0)\,\mathrm{Rot}(z, -90^\circ)\,\mathrm{Trans}(0, -100, 0)\). The point goes to \((50, 100, 0)\).</li>
+</ol>
+<h2 id="reading-guide-and-references">Reading guide and references</h2>
+<p>Table <a href="#tab-reading7">1</a> maps each topic of Lecture 7 to its readings. Spong is the book by Spong, Hutchinson, and Vidyasagar <a href="#ref-spong">[2]</a>, and Corke is the book by Corke <a href="#ref-corke">[3]</a>. The MR videos are the <em>Modern Robotics</em> video lectures by Lynch and Park <a href="#ref-mr">[4]</a>. For rigid motions with a rotation and a translation, read Spong Sections 2.6 and 2.7. For more examples, watch the RoboAnalyzer video lectures FDP 8 and FDP 9 <a href="#ref-ra">[6]</a>.</p>
+<figure class="nb-float nb-float--table" id="tab-reading7"><figcaption class="nb-cap"><span class="nb-cap__num">Table 1.</span> Readings for each topic of Lecture 7.</figcaption><div class="table-scroll"><table class="nb-tab"><thead><tr><th>Topic</th><th>N-IA</th><th>Spong</th><th>Corke</th><th>MR video</th></tr></thead><tbody><tr><td>A sequence about the reference frame</td><td>Section 2.6</td><td>Section 2.4.2</td><td>Section 2.4.1</td><td>3.2.1</td></tr><tr><td>The order of motions</td><td>Section 2.6</td><td>Section 2.4</td><td>Section 2.4.1</td><td>3.2.1</td></tr><tr><td>A sequence about the current frame</td><td>Section 2.6</td><td>Section 2.4.1</td><td>Section 2.4.1</td><td>3.2.1</td></tr><tr><td>A rotation about an axis away from the origin</td><td>None</td><td>None</td><td>None</td><td>None</td></tr><tr><td>One rotation about one axis (enrichment)</td><td>None</td><td>Section 2.5.3</td><td>Section 2.3.1</td><td>None</td></tr></tbody></table></div></figure>
+<p>These notes cite six references:</p>
+<ol class="nb-list">
+<li id="ref-niku" data-label="[1]">S. B. Niku, <em>Introduction to Robotics: Analysis, Control, Applications</em>, third edition, An Indian Adaptation, Wiley India, 2024. ISBN 9789357461306.</li>
+<li id="ref-spong" data-label="[2]">M. W. Spong, S. Hutchinson, and M. Vidyasagar, <em>Robot Modeling and Control</em>, Wiley, 2006. The section numbers follow the copy in the References folder of the course.</li>
+<li id="ref-corke" data-label="[3]">P. Corke, <em>Robotics, Vision and Control: Fundamental Algorithms in Python</em>, third edition, Springer, 2023.</li>
+<li id="ref-mr" data-label="[4]">K. M. Lynch and F. C. Park, <em>Modern Robotics</em>, video lectures, Northwestern University. Click a title to open the video: <a href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-2-1-rotation-matrices-part-2-of-2/">3.2.1 Rotation matrices, part 2</a> and <a href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-1-homogeneous-transformation-matrices/">3.3.1 Homogeneous transformation matrices</a>. All videos are at <a href="https://modernrobotics.northwestern.edu">https://modernrobotics.northwestern.edu</a>.</li>
+<li id="ref-lab" data-label="[5]">Course 25PC2RA204, Kinematics and Dynamics of Robots Laboratory, B. Tech. IV Semester, VNR Vignana Jyothi Institute of Engineering and Technology, list of experiments EXP-1 to EXP-12.</li>
+<li id="ref-ra" data-label="[6]">RoboAnalyzer, video lectures and tutorials, IIT Delhi. <a href="https://www.roboanalyzer.com/video-lectures.html">https://www.roboanalyzer.com/video-lectures.html</a> and <a href="https://www.roboanalyzer.com/tutorials.html">https://www.roboanalyzer.com/tutorials.html</a>.</li>
+</ol>
+{% endraw %}
