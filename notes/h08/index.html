@@ -1,0 +1,175 @@
+---
+layout: notes
+title: "Lecture 8: Studio on Chains of Frames"
+hour: 8
+date_text: ""
+permalink: /notes/h08/
+mathjax: true
+---
+{% raw %}
+<nav class="nb-toc" aria-label="Contents"><p class="nb-toc__title">Contents</p><ul><li><a href="#many-frames-one-cell">Many frames, one cell</a></li><li><a href="#sec-studio8">8 Studio: chains of frames</a></li><li class="nb-toc__sub"><a href="#sec-graph">8.1 Frame graphs</a></li><li class="nb-toc__sub"><a href="#sec-task1">8.2 The first chain: from a camera to the grasp pose</a></li><li class="nb-toc__sub"><a href="#sec-urdf8">8.3 The transform of a URDF joint</a></li><li class="nb-toc__sub"><a href="#sec-task2">8.4 The second chain: our myCobot 280 from its URDF</a></li><li class="nb-toc__sub"><a href="#sec-ros8">8.5 Compare with the frame tree of ROS</a></li><li class="nb-toc__sub"><a href="#sec-python8">8.6 Python code for the two chains</a></li><li><a href="#next-lecture">Next lecture</a></li><li><a href="#key-points-of-section-8">Key points of Section 8</a></li><li><a href="#common-errors">Common errors</a></li><li><a href="#practice-questions">Practice questions</a></li><li><a href="#reading-guide-and-references">Reading guide and references</a></li></ul></nav>
+<h2 id="many-frames-one-cell">Many frames, one cell</h2>
+<p>Lecture 7 combined a sequence of motions into one matrix. A robot cell holds many frames at the same time: the base frame of the robot, a frame for each link, a camera frame, a part frame, and a grasp frame. The program knows some transforms between these frames, and it needs others. For example, a camera above the table measures a part in the camera frame, but our myCobot 280 moves its gripper in its base frame. A chain of known transforms gives the unknown transform.</p>
+<p>Lecture 8 is a studio: teams solve problems or write code, and the instructor coaches them. The studio builds two chains of frames with the functions of Lectures 5 to 7. The first chain runs from the base frame through a camera to a part and its grasp frame. The second chain runs through the links of our myCobot 280, from its Unified Robot Description Format (URDF) file. Teams compare it with the frame tree of ROS.</p>
+<p>Work in a team of three, and keep a copy of the code each. A student who works alone can do the tasks in the same order.</p>
+<h2 id="sec-studio8"><span class="nb-secnum">8</span> Studio: chains of frames</h2>
+<p>Course 25PC1RA205 did not cover frames, so this section reviews only topics of this course. It uses the HTM and the chain rule of Lecture 5, the rotation matrices of Lecture 6, and the order rules of Lecture 7. Two tools are new: the frame graph and the transform of a URDF joint. After this section, you can draw the frame graph of a robot cell and compute an unknown transform along a path. You can also compute the chain of our myCobot 280 from its URDF file, and test it with the frame tree of ROS. N-IA, the Indian adaptation of the textbook by Niku <a href="#ref-niku">[1]</a>, covers the theory of the studio in Sections 2.4 to 2.6.</p>
+<h3 id="sec-graph"><span class="nb-secnum">8.1</span> Frame graphs</h3>
+<p>A frame graph is a picture with one node for each frame and one arrow for each known transform. An arrow from frame \(\{i\}\) to frame \(\{j\}\) stands for \({}^{i}T_{j}\), the pose of \(\{j\}\) relative to \(\{i\}\). Corke <a href="#ref-corke">[3]</a> calls this picture a pose graph. A walk along a path of arrows multiplies the transforms in the order of the walk, by the chain rule of Lecture 5. The inner frame names cancel, as in \({}^{0}T_{C}\,{}^{C}T_{P} = {}^{0}T_{P}\).</p>
+<p>Figure <a href="#fig-graph8">1</a> shows the frame graph of Example E8.1. Each of its three known transforms comes from another source:</p>
+<ul>
+<li>The calibration of the camera gives \({}^{0}T_{C}\), the camera frame \(\{C\}\) in the base frame \(\{0\}\).</li>
+<li>The vision program gives \({}^{C}T_{P}\), the part frame \(\{P\}\) in the camera frame.</li>
+<li>The design of the gripper gives \({}^{P}T_{G}\), the grasp frame \(\{G\}\) in the part frame.</li>
+</ul>
+<p>The robot needs \({}^{0}T_{G}\), the dashed arrow. The path from \(\{0\}\) to \(\{G\}\) gives \({}^{0}T_{G} = {}^{0}T_{C}\,{}^{C}T_{P}\,{}^{P}T_{G}\). A walk against an arrow needs the inverse of its transform. Lecture 9 gives that inverse.</p>
+<figure class="nb-float" id="fig-graph8"><img class="nb-fig" src="fig-1.png" alt="Drawing 1" width="733"><figcaption class="nb-cap"><span class="nb-cap__num">Figure 1.</span> The frame graph of Example E8.1. Each solid arrow is a known transform, labeled with its source. The dashed arrow is the transform that the robot needs, and the path along the solid arrows gives it.</figcaption></figure>
+<h3 id="sec-task1"><span class="nb-secnum">8.2</span> The first chain: from a camera to the grasp pose</h3>
+<h4 id="example-e8-1-the-grasp-pose-of-a-part-under-a-camera">Example E8.1: the grasp pose of a part under a camera</h4>
+<p>A camera hangs 450 mm above the table, above the point \((250, 0)\) of the base frame of our myCobot 280. It looks straight down. Its \(x\)-axis points along \(\hat{\imath}_{0}\), its \(y\)-axis along \(-\hat{\jmath}_{0}\), and its \(z\)-axis, the optical axis, along \(-\hat{k}_{0}\).</p>
+<p>The part is a box, 60 by 40 by 20 mm, with its frame at a corner of the top face. The vision program reports the part frame in the camera frame. The gripper grasps the part at the center of the top face, 10 mm below that face. Its approach axis points down into the part, and its fingers close along \(\hat{\jmath}_{P}\). So the three known transforms of Figure <a href="#fig-graph8">1</a> are</p>
+<div class="nb-math">\[{}^{0}T_{C} = \begin{bmatrix} 1 &amp; 0 &amp; 0 &amp; 250 \\ 0 &amp; -1 &amp; 0 &amp; 0 \\ 0 &amp; 0 &amp; -1 &amp; 450 \\ 0 &amp; 0 &amp; 0 &amp; 1 \end{bmatrix}, \quad
+{}^{C}T_{P} = \begin{bmatrix} 0.866 &amp; -0.5 &amp; 0 &amp; -50 \\ -0.5 &amp; -0.866 &amp; 0 &amp; -40 \\ 0 &amp; 0 &amp; -1 &amp; 430 \\ 0 &amp; 0 &amp; 0 &amp; 1 \end{bmatrix}, \quad
+{}^{P}T_{G} = \begin{bmatrix} -1 &amp; 0 &amp; 0 &amp; 30 \\ 0 &amp; 1 &amp; 0 &amp; 20 \\ 0 &amp; 0 &amp; -1 &amp; -10 \\ 0 &amp; 0 &amp; 0 &amp; 1 \end{bmatrix}.\]</div>
+<p>The rotation block of \({}^{P}T_{G}\) is \(\mathrm{Rot}(y, 180^\circ)\). Test it: \(\mathbf{a} = (0, 0, -1)\), \(\mathbf{o} = (0, 1, 0)\), and \(\mathbf{n} = \mathbf{o}\times\mathbf{a} = (-1, 0, 0)\).</p>
+<p>Do these five steps in Python, and write down each result:</p>
+<ol class="nb-list">
+<li data-label="1.">Build the three matrices.</li>
+<li data-label="2.">Compute \({}^{0}T_{P} = {}^{0}T_{C}\,{}^{C}T_{P}\). Test the result in two ways. The \(z\)-axis of the part must point up, and the origin of the part frame must lie 20 mm above the table.</li>
+<li data-label="3.">Compute \({}^{0}T_{G} = {}^{0}T_{P}\,{}^{P}T_{G}\). Test that the approach axis points down.</li>
+<li data-label="4.">Compute the pre-grasp pose, 50 mm back along the approach axis: \({}^{0}T_{G}\,\mathrm{Trans}(0, 0, -50)\). This motion refers to the current frame, so \(\mathrm{Trans}\) goes on the right (Lecture 7).</li>
+<li data-label="5.">Reach test: the tool point must lie less than 280 mm from the J1 axis, the reach of our myCobot 280.</li>
+</ol>
+<p>Then compare your results with this solution. The products give the part frame and the grasp frame:</p>
+<div class="nb-math">\[{}^{0}T_{P} = \begin{bmatrix} 0.866 &amp; -0.5 &amp; 0 &amp; 200 \\ 0.5 &amp; 0.866 &amp; 0 &amp; 40 \\ 0 &amp; 0 &amp; 1 &amp; 20 \\ 0 &amp; 0 &amp; 0 &amp; 1 \end{bmatrix},
+\qquad
+{}^{0}T_{G} = \begin{bmatrix} -0.866 &amp; -0.5 &amp; 0 &amp; 215.98 \\ -0.5 &amp; 0.866 &amp; 0 &amp; 72.32 \\ 0 &amp; 0 &amp; -1 &amp; 10 \\ 0 &amp; 0 &amp; 0 &amp; 1 \end{bmatrix}.\]</div>
+<p>The rotation block of \({}^{0}T_{P}\) is \(\mathrm{Rot}(z, 30^\circ)\). So the part lies flat, rotated by \(30^\circ\) about \(\hat{k}_{0}\), with its origin 20 mm above the table. The grasp frame has \(\mathbf{a} = (0, 0, -1)\), so the gripper points down. The tool point is at \((215.98, 72.32, 10)\) mm, and the pre-grasp point is at \((215.98, 72.32, 60)\) mm. The distance from the J1 axis is \(\sqrt{215.98^2 + 72.32^2} = 227.8\) mm, inside the reach.</p>
+<h3 id="sec-urdf8"><span class="nb-secnum">8.3</span> The transform of a URDF joint</h3>
+<p>A URDF file describes a robot as links that joints connect. Each joint has four data: a parent link, a child link, an origin, and an axis. The origin gives the joint frame in the frame of the parent link, as a translation <code>xyz</code> and three angles <code>rpy</code>. The axis gives the direction of the joint axis in the joint frame. The transform from the parent frame to the child frame is</p>
+<div class="nb-math" id="eq-urdf">\[{}^{\text{parent}}T_{\text{child}} = \mathrm{Trans}(x, y, z)\;R_{\text{rpy}}\;\mathrm{Rot}(\mathbf{k}, q),
+\qquad
+R_{\text{rpy}} = \mathrm{Rot}(z, \text{yaw})\,\mathrm{Rot}(y, \text{pitch})\,\mathrm{Rot}(x, \text{roll}). \tag{1}\]</div>
+<p>All matrices in Equation <a href="#eq-urdf">(1)</a> have the \(4 \times 4\) form. Here \(\mathbf{k}\) is the axis of the joint, and \(q\) is the joint value. A fixed joint has no joint value, so its last factor is \(I\). The URDF gives lengths in meters and angles in radians.</p>
+<p>The order of the factors follows Lecture 7. The origin places the joint frame in the parent frame. The joint then rotates the child frame about \(\mathbf{k}\), which the file gives in the joint frame. So this rotation refers to the current frame, and it goes on the right. Inside \(R_{\text{rpy}}\), the URDF rotates the joint frame about the fixed axes of the parent frame: first by the roll about the \(x\)-axis, then by the pitch about the \(y\)-axis, and last by the yaw about the \(z\)-axis. Motions about the reference frame premultiply, so the yaw stands on the left.</p>
+<p>Niku exchanges the names roll and yaw, and Lecture 11 compares the two sets of names. Many URDF files, the file of our myCobot 280 included, use the axis \(\mathbf{k} = (0, 0, 1)\) for each joint. Then \(\mathrm{Rot}(\mathbf{k}, q) = \mathrm{Rot}(z, q)\). For another axis, use the formula of Rodrigues of Lecture 7.</p>
+<h4 id="example-e8-2-a-model-with-two-joints">Example E8.2: a model with two joints</h4>
+<p>Table <a href="#tab-model8">1</a> gives a practice model with two revolute joints and one fixed joint, with lengths in millimeters. The links base, link1, link2, and flange carry the frames \(\{0\}\), \(\{1\}\), \(\{2\}\), and \(\{3\}\).</p>
+<figure class="nb-float nb-float--table" id="tab-model8"><figcaption class="nb-cap"><span class="nb-cap__num">Table 1.</span> The joints of the two-joint model of Example E8.2. Each revolute joint rotates about the axis \((0, 0, 1)\) of its joint frame.</figcaption><div class="table-scroll"><table class="nb-tab"><thead><tr><th>Joint</th><th>Type</th><th>Parent to child</th><th><code>xyz</code> (mm)</th><th><code>rpy</code> (rad)</th></tr></thead><tbody><tr><td>j1</td><td>revolute</td><td>base to link1</td><td>\((0, 0, 120)\)</td><td>\((0, 0, 0)\)</td></tr><tr><td>j2</td><td>revolute</td><td>link1 to link2</td><td>\((0, 0, 60)\)</td><td>\((\pi/2, 0, 0)\)</td></tr><tr><td>j3</td><td>fixed</td><td>link2 to flange</td><td>\((150, 0, 0)\)</td><td>\((0, 0, 0)\)</td></tr></tbody></table></div></figure>
+<p>Equation <a href="#eq-urdf">(1)</a> gives three transforms. The roll of \(\pi/2\) in j2 gives \(R_{\text{rpy}} = \mathrm{Rot}(x, 90^\circ)\). The chain is</p>
+<div class="nb-math">\[{}^{0}T_{3} = \mathrm{Trans}(0, 0, 120)\,\mathrm{Rot}(z, q_1)\;\mathrm{Trans}(0, 0, 60)\,\mathrm{Rot}(x, 90^\circ)\,\mathrm{Rot}(z, q_2)\;\mathrm{Trans}(150, 0, 0).\]</div>
+<div class="nb-row"><div class="nb-col" style="flex: 0.64 1 0"><p>At \(q_1 = q_2 = 0\), the product is the matrix at the right. The flange is 150 mm out along \(\hat{\imath}_{0}\), at the height \(120 + 60 = 180\) mm.</p></div><div class="nb-col" style="flex: 0.33 1 0"><div class="nb-math">\[{}^{0}T_{3} = \begin{bmatrix} 1 &amp; 0 &amp; 0 &amp; 150 \\ 0 &amp; 0 &amp; -1 &amp; 0 \\ 0 &amp; 1 &amp; 0 &amp; 180 \\ 0 &amp; 0 &amp; 0 &amp; 1 \end{bmatrix}\]</div></div></div>
+<p>Now take \(q_1 = 30^\circ\) and \(q_2 = 45^\circ\). The product puts the flange at \((91.86, 53.03, 286.07)\) mm. A sketch explains these numbers in two steps.</p>
+<p>First, the roll of j2 gives the axis of j2 in link1: \(\mathrm{Rot}(x, 90^\circ)\,(0, 0, 1) = (0, -1, 0)\). At \(q_1 = 0\), this axis points along \(-\hat{\jmath}_{0}\), and a positive \(q_2\) about \(-\hat{\jmath}_{0}\) lifts the link. So \(q_2 = 45^\circ\) puts the flange at \((150\cos 45^\circ, 0, 180 + 150\sin 45^\circ) = (106.07, 0, 286.07)\). Second, \(q_1 = 30^\circ\) rotates this point about \(\hat{k}_{0}\), to \((91.86, 53.03, 286.07)\).</p>
+<h3 id="sec-task2"><span class="nb-secnum">8.4</span> The second chain: our myCobot 280 from its URDF</h3>
+<p>Open the URDF file of our myCobot 280 <a href="#ref-mycobot">[5]</a>. Find the path of joints from the link <code>g_base</code> to the link <code>joint6_flange</code>. The path has seven joints: one fixed joint and the six revolute joints J1 to J6. Copy each joint on the path into Table <a href="#tab-mycobot8">2</a>, and keep three facts in mind:</p>
+<ul>
+<li>The URDF gives lengths in meters and angles in radians. Multiply the lengths by 1000 to get millimeters.</li>
+<li>The joint names are offset by one. The joint <code>joint2_to_joint1</code> is J1.</li>
+<li>A URDF file can also hold joints off the path, such as the joints of a gripper. Leave them out.</li>
+</ul>
+<figure class="nb-float nb-float--table" id="tab-mycobot8"><figcaption class="nb-cap"><span class="nb-cap__num">Table 2.</span> The joints from <code>g_base</code> to <code>joint6_flange</code>, to fill in from the URDF file.</figcaption><div class="table-scroll"><table class="nb-tab"><thead><tr><th>Joint name</th><th>Type</th><th>Parent to child</th><th><code>xyz</code> (m)</th><th><code>rpy</code> (rad)</th><th>Axis</th></tr></thead><tbody><tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table></div></figure>
+<p>Then compute \({}^{0}T_{F}\), the flange frame \(\{F\}\) in the base frame \(\{0\}\). The link <code>g_base</code> carries \(\{0\}\), and the link <code>joint6_flange</code> carries \(\{F\}\). First take the zero configuration, with all six joint values 0. There, your matrix must put the flange at \((45.60, -64.62, 436.14)\) mm, with its \(z\)-axis along \(\hat{\imath}_{0}\). Then compute \({}^{0}T_{F}\) at one other set of joint values that your team chooses.</p>
+<p>Keep Table <a href="#tab-mycobot8">2</a> and the code for Lecture 19. There, the first milestone of the experiential learning assessment (ELA) writes the Denavit-Hartenberg (D-H) table of our myCobot 280 from the same URDF.</p>
+<h3 id="sec-ros8"><span class="nb-secnum">8.5</span> Compare with the frame tree of ROS</h3>
+<p>In course 25PC1RA203, the robot state publisher reads a URDF file and publishes the transform of each joint to TF2, the transform library of ROS. So ROS computes the same chain. Use it as an independent test of the second chain, in four steps:</p>
+<ol class="nb-list">
+<li data-label="1.">Launch the model of our myCobot 280 with the robot state publisher and the joint state publisher.</li>
+<li data-label="2.">Set the joint values of your team with the sliders of the joint state publisher.</li>
+<li data-label="3.">Print the transform between the two links. In ROS 2, run <code>ros2 run tf2_ros tf2_echo g_base joint6_flange</code>. In ROS 1, run <code>rosrun tf tf_echo g_base joint6_flange</code>.</li>
+<li data-label="4.">Compare the translation, in meters, with the last column of your matrix. Compare the rotation, which the tool prints as a quaternion and as three angles, with your rotation block.</li>
+</ol>
+<p>A difference of more than 0.1 mm shows an error. Three errors are common:</p>
+<ul>
+<li>A length in meters mixed with lengths in millimeters.</li>
+<li>The wrong order of the three rotations inside \(R_{\text{rpy}}\).</li>
+<li>A product of the joint transforms in the wrong order.</li>
+</ul>
+<h3 id="sec-python8"><span class="nb-secnum">8.6</span> Python code for the two chains</h3>
+<div class="nb-row"><div class="nb-col" style="flex: 0.57 1 0"><pre><code>import numpy as np
+np.set_printoptions(precision=2, suppress=True)
+# htm, trans: Lecture 5. rotx, roty, rotz: Lecture 6.
+# R4: Lecture 7.
+d = np.radians
+
+# First chain (Example E8.1): base, camera, part, grasp
+T0C = htm(rotx(d(180)), [250, 0, 450])
+TCP = htm(rotx(d(180)) @ rotz(d(30)), [-50, -40, 430])
+TPG = htm(roty(d(180)), [30, 20, -10])
+T0G = T0C @ TCP @ TPG
+Tpre = T0G @ trans(0, 0, -50)       # pre-grasp pose
+print(T0G[:3, 3])                   # [215.98  72.32  10.  ]
+print(Tpre[:3, 3])                  # [215.98  72.32  60.  ]
+
+# Equation (1): the transform of a URDF joint
+def rpy(r, p, y):           # URDF angles, in radians
+    return rotz(y) @ roty(p) @ rotx(r)
+
+def rot_axis(k, q):         # formula of Rodrigues
+    k = np.asarray(k, float) / np.linalg.norm(k)
+    K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]],
+                  [-k[1], k[0], 0]])
+    c, s = np.cos(q), np.sin(q)
+    return np.eye(3) + s * K + (1 - c) * K @ K
+
+def joint(xyz, angles, axis=(0, 0, 1), q=0.0):
+    # parent-to-child HTM, in the units of xyz
+    return htm(rpy(*angles), xyz) @ R4(rot_axis(axis, q))
+
+def model(q1, q2):          # Example E8.2, in mm
+    T1 = joint([0, 0, 120], [0, 0, 0], q=q1)
+    T2 = joint([0, 0, 60], [np.pi / 2, 0, 0], q=q2)
+    T3 = joint([150, 0, 0], [0, 0, 0])   # fixed joint
+    return T1 @ T2 @ T3
+
+print(model(0, 0)[:3])              # three rows of 0T3
+print(model(d(30), d(45))[:3, 3])   # [ 91.86  53.03 286.07]</code></pre></div><div class="nb-col" style="flex: 0.41 1 0"><p>The code computes the first chain and the model of Example E8.2 with the functions of Lectures 5 to 7. The function <code>rot_axis</code> uses the formula of Rodrigues of Lecture 7, so <code>joint</code> works for any joint axis. The function <code>joint</code> gives the transform in the units of <code>xyz</code>. Compare the outputs with Examples E8.1 and E8.2.</p>
+<aside class="nb-box"><p class="nb-box__title">Laboratory link: EXP-2 and EXP-4</p><p>The KDR Laboratory syllabus <a href="#ref-lab">[6]</a> gives the aims of two experiments. EXP-2 computes the final pose of a rigid body after a sequence of translations and rotations, as the first chain does. EXP-4 computes the pose of the end effector as a product of link transformation matrices from a D-H table. The second chain is the same kind of product, with the frames of a URDF file.</p></aside></div></div>
+<h2 id="next-lecture">Next lecture</h2>
+<p>Lecture 9 gives the inverse of an HTM, so that a path in a frame graph can also run against an arrow. It builds the inverse from the transpose \(R^{\mathsf{T}}\) of the rotation block and the vector \(-R^{\mathsf{T}}\mathbf{p}\), and it makes sure that \(T\,T^{-1} = I\). It also inverts a product of HTMs, such as the first chain of this studio. A loop in a frame graph gives a transform equation, and Lecture 9 solves it for an unknown frame, such as the camera frame. N-IA Section 2.7 covers these topics.</p>
+<h2 id="key-points-of-section-8">Key points of Section 8</h2>
+<p>Section 8 has six key points:</p>
+<ul>
+<li>A frame graph has one node for each frame and one arrow for each known transform.</li>
+<li>A walk along a path of arrows multiplies the transforms in the order of the walk.</li>
+<li>Different sources give the transforms of a cell: calibration, vision, the design of the gripper, and the robot model.</li>
+<li>A URDF joint gives \({}^{\text{parent}}T_{\text{child}} = \mathrm{Trans}(x, y, z)\,R_{\text{rpy}}\,\mathrm{Rot}(\mathbf{k}, q)\), with the joint rotation last. Inside it, \(R_{\text{rpy}} = \mathrm{Rot}(z, \text{yaw})\,\mathrm{Rot}(y, \text{pitch})\,\mathrm{Rot}(x, \text{roll})\).</li>
+<li>URDF lengths are in meters, and URDF angles are in radians.</li>
+<li>The frame tree of ROS gives an independent test of a chain.</li>
+</ul>
+<h2 id="common-errors">Common errors</h2>
+<div class="table-scroll"><table class="nb-tab"><thead><tr><th>Error</th><th>Correction</th></tr></thead><tbody><tr><td>\({}^{0}T_{G} = {}^{P}T_{G}\,{}^{C}T_{P}\,{}^{0}T_{C}\).</td><td>Follow the arrows from \(\{0\}\): \({}^{0}T_{G} = {}^{0}T_{C}\,{}^{C}T_{P}\,{}^{P}T_{G}\).</td></tr><tr><td>Mix meters from the URDF with millimeters.</td><td>Convert all lengths to one unit before the product.</td></tr><tr><td>\(R_{\text{rpy}} = \mathrm{Rot}(x, \text{roll})\,\mathrm{Rot}(y, \text{pitch})\,\mathrm{Rot}(z, \text{yaw})\).</td><td>\(R_{\text{rpy}} = \mathrm{Rot}(z, \text{yaw})\,\mathrm{Rot}(y, \text{pitch})\,\mathrm{Rot}(x, \text{roll})\).</td></tr><tr><td>Put the joint rotation before the joint origin.</td><td>The origin comes first, and \(\mathrm{Rot}(\mathbf{k}, q)\) comes last.</td></tr><tr><td>Walk against an arrow with its transform.</td><td>A walk against an arrow needs the inverse (Lecture 9).</td></tr></tbody></table></div>
+<h2 id="practice-questions">Practice questions</h2>
+<p>These questions carry no marks, and they follow the order of Section 8. Try each question before you read its short answer. Lecture 8 has seven practice questions:</p>
+<ol class="nb-list">
+<li data-label="P8.1">A fixture on the table has the frame \(\{U\}\). A program knows \({}^{0}T_{U}\), the fixture in the base frame, \({}^{U}T_{P}\), the part in the fixture, and \({}^{P}T_{G}\), the grasp frame in the part. Draw the frame graph, and write \({}^{0}T_{G}\) as a product.</li>
+<li data-label="P8.2">The vision program of Example E8.1 reports the part at \({}^{C}\mathbf{p}_{P} = (-80, 30, 430)\) mm, with the same orientation as before. Find the origin of the part frame in the base frame.</li>
+<li data-label="P8.3">For the part of Question P8.2, find the tool point of the grasp frame in the base frame.</li>
+<li data-label="P8.4">A URDF joint has the origin <code>xyz="0 0 0.12"</code> and <code>rpy="0 0 1.5708"</code>, and the axis \((0, 0, 1)\). Write its transform at \(q = 0\), in millimeters, as a product. Then give its matrix.</li>
+<li data-label="P8.5">A URDF joint has \(\texttt{rpy} = (\pi/2, 0, \pi/2)\). Find \(R_{\text{rpy}}\). Does it equal \(\mathrm{Rot}(x, 90^\circ)\,\mathrm{Rot}(z, 90^\circ)\)?</li>
+<li data-label="P8.6">For the two-joint model of Example E8.2, find the position of the flange at \(q_1 = 90^\circ\) and \(q_2 = 0\).</li>
+<li data-label="P8.7">For the two-joint model, with \(q_1 = 0\), find the value of \(q_2\) that puts the flange at the height 330 mm. Where is the flange then?</li>
+</ol>
+<p>Compare your answers with these short answers:</p>
+<ol class="nb-list">
+<li data-label="P8.1">The graph has the arrows \(\{0\} \to \{U\} \to \{P\} \to \{G\}\). So \({}^{0}T_{G} = {}^{0}T_{U}\,{}^{U}T_{P}\,{}^{P}T_{G}\), and the inner names \(U\) and \(P\) cancel.</li>
+<li data-label="P8.2">The rotation block of \({}^{0}T_{C}\) changes \((-80, 30, 430)\) to \((-80, -30, -430)\). Add \((250, 0, 450)\), and the origin is at \((170, -30, 20)\) mm.</li>
+<li data-label="P8.3">The part has the same orientation, so add \(\mathrm{Rot}(z, 30^\circ)\,(30, 20, -10) = (15.98, 32.32, -10)\). The tool point is at \((185.98, 2.32, 10)\) mm.</li>
+<li data-label="P8.4">The URDF gives meters and radians, so the origin is \((0, 0, 120)\) mm, and the yaw is \(1.5708\) rad, about \(90^\circ\). The transform is \(\mathrm{Trans}(0, 0, 120)\,\mathrm{Rot}(z, 90^\circ)\), with the rows \((0, -1, 0, 0)\), \((1, 0, 0, 0)\), \((0, 0, 1, 120)\), and \((0, 0, 0, 1)\).</li>
+<li data-label="P8.5">\(R_{\text{rpy}} = \mathrm{Rot}(z, 90^\circ)\,\mathrm{Rot}(x, 90^\circ)\), with the rows \((0, 0, 1)\), \((1, 0, 0)\), and \((0, 1, 0)\). No: \(\mathrm{Rot}(x, 90^\circ)\,\mathrm{Rot}(z, 90^\circ)\) has the rows \((0, -1, 0)\), \((0, 0, -1)\), and \((1, 0, 0)\), as Lecture 7 showed.</li>
+<li data-label="P8.6">The joint j1 rotates the flange of the zero configuration by \(90^\circ\) about \(\hat{k}_{0}\): \((150, 0, 180)\) goes to \((0, 150, 180)\) mm.</li>
+<li data-label="P8.7">The height is \(180 + 150\sin q_2 = 330\), so \(\sin q_2 = 1\), and \(q_2 = 90^\circ\). The flange is then at \((0, 0, 330)\) mm.</li>
+</ol>
+<h2 id="reading-guide-and-references">Reading guide and references</h2>
+<p>Table <a href="#tab-reading8">3</a> maps each topic of Lecture 8 to its readings. Spong is the book by Spong, Hutchinson, and Vidyasagar <a href="#ref-spong">[2]</a>, and Corke is the book by Corke <a href="#ref-corke">[3]</a>. The MR video is a <em>Modern Robotics</em> video lecture by Lynch and Park <a href="#ref-mr">[4]</a>.</p>
+<figure class="nb-float nb-float--table" id="tab-reading8"><figcaption class="nb-cap"><span class="nb-cap__num">Table 3.</span> Readings for each topic of Lecture 8.</figcaption><div class="table-scroll"><table class="nb-tab"><thead><tr><th>Topic</th><th>N-IA</th><th>Spong</th><th>Corke</th><th>MR video</th></tr></thead><tbody><tr><td>A chain of HTMs</td><td>Section 2.6</td><td>Section 2.7</td><td>Section 2.1.3</td><td>3.3.1</td></tr><tr><td>Frame graphs</td><td>None</td><td>None</td><td>Section 2.1.3</td><td>None</td></tr><tr><td>The transform of a URDF joint</td><td>None</td><td>None</td><td>Section 7.1.4</td><td>None</td></tr></tbody></table></div></figure>
+<p>These notes cite six references:</p>
+<ol class="nb-list">
+<li id="ref-niku" data-label="[1]">S. B. Niku, <em>Introduction to Robotics: Analysis, Control, Applications</em>, third edition, An Indian Adaptation, Wiley India, 2024. ISBN 9789357461306.</li>
+<li id="ref-spong" data-label="[2]">M. W. Spong, S. Hutchinson, and M. Vidyasagar, <em>Robot Modeling and Control</em>, Wiley, 2006. The section numbers follow the copy in the References folder of the course.</li>
+<li id="ref-corke" data-label="[3]">P. Corke, <em>Robotics, Vision and Control: Fundamental Algorithms in Python</em>, third edition, Springer, 2023.</li>
+<li id="ref-mr" data-label="[4]">K. M. Lynch and F. C. Park, <em>Modern Robotics</em>, video lectures, Northwestern University. Click a title to open the video: <a href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-1-homogeneous-transformation-matrices/">3.3.1 Homogeneous transformation matrices</a>. All videos are at <a href="https://modernrobotics.northwestern.edu">https://modernrobotics.northwestern.edu</a>.</li>
+<li id="ref-mycobot" data-label="[5]">Elephant Robotics, myCobot 280 Jetson Nano. Click a title to open it: <a href="https://docs.elephantrobotics.com/docs/mycobot_280_jn_en/1-ProductInformation/2.ProductParameter/2-ProductParameters.html">product parameters</a>, <a href="https://github.com/elephantrobotics/pymycobot/blob/main/docs/MyCobot_280_en.md">pymycobot API</a>, and <a href="https://github.com/elephantrobotics/mycobot_ros/blob/noetic/mycobot_description/urdf/mycobot_280_jn/mycobot_280_jn.urdf">URDF of the robot</a>.</li>
+<li id="ref-lab" data-label="[6]">Course 25PC2RA204, Kinematics and Dynamics of Robots Laboratory, B. Tech. IV Semester, VNR Vignana Jyothi Institute of Engineering and Technology, list of experiments EXP-1 to EXP-12.</li>
+</ol>
+{% endraw %}
